@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import Constants from "expo-constants";
-import { Alert, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
@@ -16,6 +16,8 @@ import type { ThemePreference } from "@/database/repositories/settings-repositor
 import { TransactionDataTools } from "@/components/settings/transaction-data-tools";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { ScreenBackButton } from "@/components/ui/screen-back-button";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { AppDialog } from "@/components/ui/app-dialog";
 import { SelectField } from "@/components/ui/select-field";
 import { useAppTheme } from "@/theme/use-app-theme";
 import { typography, spacing, radius } from "@/theme/tokens";
@@ -393,72 +395,45 @@ export default function SettingsScreen() {
       </ScrollView>
 
 
-      <Modal visible={backupDestinationOpen} transparent animationType="fade" onRequestClose={() => { if (!busy) setBackupDestinationOpen(false); }}>
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.confirmCard, { backgroundColor: palette.surface }]}>
-            <Text style={[styles.confirmTitle, { color: palette.text }]}>Choose backup destination</Text>
-            <Text style={[styles.confirmText, { color: palette.textMuted }]}>Choose where to save a complete copy of your BudgetNest data.</Text>
-            <Pressable disabled={busy} onPress={() => void exportBackupToLocal()} style={[styles.choiceButton, { borderColor: palette.border }]}>
-              <MaterialCommunityIcons name="folder-outline" size={21} color={palette.primary} />
-              <View style={{ flex: 1 }}><Text style={[styles.choiceTitle, { color: palette.text }]}>Phone Storage</Text><Text style={[styles.choiceDescription, { color: palette.textMuted }]}>Choose a folder on this device</Text></View>
-              <MaterialCommunityIcons name="chevron-right" size={20} color={palette.textMuted} />
-            </Pressable>
-            <Pressable disabled={busy} onPress={() => { setBackupDestinationOpen(false); void exportBackupToGoogle(); }} style={[styles.choiceButton, { borderColor: palette.border }]}>
-              <MaterialCommunityIcons name="google-drive" size={21} color={palette.primary} />
-              <View style={{ flex: 1 }}><Text style={[styles.choiceTitle, { color: palette.text }]}>Google Drive</Text><Text style={[styles.choiceDescription, { color: palette.textMuted }]}>Sign in only when you choose this option</Text></View>
-              <MaterialCommunityIcons name="chevron-right" size={20} color={palette.textMuted} />
-            </Pressable>
-            <Pressable onPress={() => setBackupDestinationOpen(false)} style={[styles.cancelButton, { borderColor: palette.border, marginTop: 12 }]}>
-              <Text style={[styles.secondaryText, { color: palette.text }]}>Cancel</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
+      <BottomSheet visible={backupDestinationOpen} title="Choose backup destination" onClose={() => { if (!busy) setBackupDestinationOpen(false); }}>
+        <Text style={[styles.confirmText, { color: palette.textMuted }]}>Choose where to save a complete copy of your BudgetNest data.</Text>
+        <Pressable disabled={busy} onPress={() => void exportBackupToLocal()} style={[styles.choiceButton, { borderColor: palette.border }]}>
+          <MaterialCommunityIcons name="folder-outline" size={21} color={palette.primary} />
+          <View style={{ flex: 1 }}><Text style={[styles.choiceTitle, { color: palette.text }]}>Phone Storage</Text><Text style={[styles.choiceDescription, { color: palette.textMuted }]}>Choose a folder on this device</Text></View>
+          <MaterialCommunityIcons name="chevron-right" size={20} color={palette.textMuted} />
+        </Pressable>
+        <Pressable disabled={busy} onPress={() => { setBackupDestinationOpen(false); void exportBackupToGoogle(); }} style={[styles.choiceButton, { borderColor: palette.border }]}>
+          <MaterialCommunityIcons name="google-drive" size={21} color={palette.primary} />
+          <View style={{ flex: 1 }}><Text style={[styles.choiceTitle, { color: palette.text }]}>Google Drive</Text><Text style={[styles.choiceDescription, { color: palette.textMuted }]}>Sign in only when you choose this option</Text></View>
+          <MaterialCommunityIcons name="chevron-right" size={20} color={palette.textMuted} />
+        </Pressable>
+      </BottomSheet>
 
-      <Modal visible={restoreSourceOpen} transparent animationType="fade" onRequestClose={() => { if (!busy) setRestoreSourceOpen(false); }}>
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.confirmCard, { backgroundColor: palette.surface }]}>
-            <Text style={[styles.confirmTitle, { color: palette.text }]}>Choose backup source</Text>
-            <Text style={[styles.confirmText, { color: palette.textMuted }]}>Restoring replaces the current local records after the backup is validated.</Text>
-            <Pressable disabled={busy} onPress={() => void selectLocalRestore()} style={[styles.choiceButton, { borderColor: palette.border }]}>
-              <MaterialCommunityIcons name="folder-open-outline" size={21} color={palette.primary} />
-              <View style={{ flex: 1 }}><Text style={[styles.choiceTitle, { color: palette.text }]}>Phone Storage</Text><Text style={[styles.choiceDescription, { color: palette.textMuted }]}>Select a BudgetNest JSON backup file</Text></View>
-              <MaterialCommunityIcons name="chevron-right" size={20} color={palette.textMuted} />
-            </Pressable>
-            <Pressable disabled={busy} onPress={() => { setRestoreSourceOpen(false); void selectGoogleRestore(); }} style={[styles.choiceButton, { borderColor: palette.border }]}>
-              <MaterialCommunityIcons name="google-drive" size={21} color={palette.primary} />
-              <View style={{ flex: 1 }}><Text style={[styles.choiceTitle, { color: palette.text }]}>Google Drive</Text><Text style={[styles.choiceDescription, { color: palette.textMuted }]}>Use the connected or selected Google account</Text></View>
-              <MaterialCommunityIcons name="chevron-right" size={20} color={palette.textMuted} />
-            </Pressable>
-            <Pressable onPress={() => setRestoreSourceOpen(false)} style={[styles.cancelButton, { borderColor: palette.border, marginTop: 12 }]}>
-              <Text style={[styles.secondaryText, { color: palette.text }]}>Cancel</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
+      <BottomSheet visible={restoreSourceOpen} title="Choose backup source" onClose={() => { if (!busy) setRestoreSourceOpen(false); }}>
+        <Text style={[styles.confirmText, { color: palette.textMuted }]}>Restoring replaces the current local records after the backup is validated.</Text>
+        <Pressable disabled={busy} onPress={() => void selectLocalRestore()} style={[styles.choiceButton, { borderColor: palette.border }]}>
+          <MaterialCommunityIcons name="folder-open-outline" size={21} color={palette.primary} />
+          <View style={{ flex: 1 }}><Text style={[styles.choiceTitle, { color: palette.text }]}>Phone Storage</Text><Text style={[styles.choiceDescription, { color: palette.textMuted }]}>Select a BudgetNest JSON backup file</Text></View>
+          <MaterialCommunityIcons name="chevron-right" size={20} color={palette.textMuted} />
+        </Pressable>
+        <Pressable disabled={busy} onPress={() => { setRestoreSourceOpen(false); void selectGoogleRestore(); }} style={[styles.choiceButton, { borderColor: palette.border }]}>
+          <MaterialCommunityIcons name="google-drive" size={21} color={palette.primary} />
+          <View style={{ flex: 1 }}><Text style={[styles.choiceTitle, { color: palette.text }]}>Google Drive</Text><Text style={[styles.choiceDescription, { color: palette.textMuted }]}>Use the connected or selected Google account</Text></View>
+          <MaterialCommunityIcons name="chevron-right" size={20} color={palette.textMuted} />
+        </Pressable>
+      </BottomSheet>
 
-      <Modal visible={confirmRestore} transparent animationType="fade" onRequestClose={() => { if (!busy) setConfirmRestore(false); }}>
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.confirmCard, { backgroundColor: palette.surface }]}>
-            <Text style={[styles.confirmTitle, { color: palette.text }]}>Restore this {restoreSource} backup?</Text>
-            <Text style={[styles.confirmText, { color: palette.textMuted }]}>
-              This will replace the current local records with the selected {restoreSource} backup.{"\n\n"}
-              Backup date: {restoreExportedAt ? new Date(restoreExportedAt).toLocaleString() : "Unknown"}{"\n"}
-              Backup app version: {restoreAppVersion || "Unknown"}{"\n"}
-              Records included: {formatCount(restoreRecordCount)}{"\n\n"}
-              The backup is integrity-checked before any data is changed.
-            </Text>
-            <View style={styles.actions}>
-              <Pressable disabled={busy} onPress={() => setConfirmRestore(false)} style={[styles.cancelButton, { borderColor: palette.border }]}>
-                <Text style={[styles.secondaryText, { color: palette.text }]}>Cancel</Text>
-              </Pressable>
-              <Pressable disabled={busy} onPress={() => void restoreBackup()} style={[styles.dangerButton, { backgroundColor: palette.primary, opacity: busy ? 0.6 : 1 }]}>
-                <Text style={[styles.primaryText, { color: palette.onPrimary }]}>{busy ? "Restoring…" : "Restore data"}</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <AppDialog
+        visible={confirmRestore}
+        title={`Restore this ${restoreSource} backup?`}
+        message={`This will replace the current local records with the selected ${restoreSource} backup.\\n\\nBackup date: ${restoreExportedAt ? new Date(restoreExportedAt).toLocaleString() : "Unknown"}\\nBackup app version: ${restoreAppVersion || "Unknown"}\\nRecords included: ${formatCount(restoreRecordCount)}\\n\\nThe backup is integrity-checked before any data is changed.`}
+        confirmLabel={busy ? "Restoring…" : "Restore data"}
+        cancelLabel="Cancel"
+        onCancel={() => setConfirmRestore(false)}
+        onConfirm={() => void restoreBackup()}
+        destructive
+        busy={busy}
+      />
     </SafeAreaView>
   );
 }
@@ -508,11 +483,4 @@ const styles = StyleSheet.create({
   errorTitle: { fontSize: 13, fontWeight: "800" },
   errorText: { fontSize: 12, lineHeight: 18, marginTop: 4 },
   dismissError: { marginTop: 8, alignSelf: "flex-start" },
-  modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center", padding: 20 },
-  confirmCard: { width: "100%", maxWidth: 420, borderRadius: 20, padding: 20 },
-  confirmTitle: { fontSize: 19, fontWeight: "800" },
-  confirmText: { fontSize: 13, lineHeight: 20, marginTop: 10 },
-  actions: { flexDirection: "row", gap: 10, marginTop: 18 },
-  cancelButton: { flex: 1, padding: 14, borderRadius: 12, borderWidth: 1, alignItems: "center" },
-  dangerButton: { flex: 1, padding: 14, borderRadius: 12, alignItems: "center" },
 });
