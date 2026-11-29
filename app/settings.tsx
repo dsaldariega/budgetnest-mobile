@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import Constants from "expo-constants";
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -235,10 +235,14 @@ export default function SettingsScreen() {
             <Pressable
               disabled={authLoading || signingIn}
               onPress={() => { setError(""); void signIn().catch(e => setError(e instanceof Error ? e.message : "Unable to connect with Google.")); }}
-              style={[styles.secondaryButton, { borderColor: palette.primary, opacity: authLoading || signingIn ? 0.6 : 1 }]}
+              style={[styles.googleConnectButton, { opacity: authLoading || signingIn ? 0.6 : 1 }]}
             >
-              <MaterialCommunityIcons name="google" size={19} color={palette.primary} />
-              <Text style={[styles.secondaryText, { color: palette.primary }]}>{signingIn ? "Connecting…" : "Connect with Google"}</Text>
+              <Image
+                source={{ uri: "https://developers.google.com/static/identity/images/g-logo.png" }}
+                style={styles.googleLogo}
+                accessibilityLabel="Google logo"
+              />
+              <Text style={styles.googleConnectText}>{signingIn ? "Connecting…" : "Connect with Google"}</Text>
             </Pressable>
           ) : (
             <Pressable
@@ -351,6 +355,9 @@ const styles = StyleSheet.create({
   primaryText: { color: "#fff", fontWeight: "700" },
   secondaryButton: { padding: 15, borderRadius: 13, borderWidth: 1, alignItems: "center", marginTop: 10 },
   secondaryText: { fontWeight: "700" },
+  googleConnectButton: { minHeight: 50, paddingHorizontal: 16, borderRadius: 13, borderWidth: 1, borderColor: "#747775", backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 10, marginTop: 16 },
+  googleLogo: { width: 20, height: 20 },
+  googleConnectText: { color: "#1F1F1F", fontSize: 14, lineHeight: 20, fontWeight: "600" },
   expandRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 13, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(15, 23, 42, 0.08)", marginTop: 6 },
   expandTitle: { fontSize: 12, fontWeight: "800" },
   expandHint: { fontSize: 10, lineHeight: 15, marginTop: 3 },
