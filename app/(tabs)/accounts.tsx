@@ -420,11 +420,11 @@ export default function AccountsScreen() {
               required
               value={currency}
               onChangeText={setCurrency}
-              editable={!editing}
+              editable={false}
               autoCapitalize="characters"
               maxLength={3}
               placeholder="PHP"
-              helperText={editing ? "Currency stays unchanged so existing transactions retain their original value." : "Use a 3-letter code, for example PHP or USD."}
+              helperText={editing ? "Currency stays unchanged so existing transactions retain their original value." : "To change your currency code, please go to Settings."}
             />
 
             <TextField label="Starting balance" value={opening} onChangeText={setOpening} keyboardType="decimal-pad" placeholder="0.00" style={styles.amountInput} />

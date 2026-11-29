@@ -205,9 +205,9 @@ export function TransactionDataTools({ onImported }: { onImported?: () => void }
           <MaterialCommunityIcons name="file-delimited-outline" size={22} color={palette.primary} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.title, { color: palette.text }]}>Transaction data</Text>
+          <Text style={[styles.title, { color: palette.text }]}>Transaction CSV tools</Text>
           <Text style={[styles.description, { color: palette.textMuted }]}>
-            Export or import your income and expense records as CSV files.
+            Import or export selected income and expense records. Full-device backups are managed separately above.
           </Text>
         </View>
       </View>
