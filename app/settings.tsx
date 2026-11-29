@@ -15,6 +15,7 @@ import { ScreenBackButton } from "@/components/ui/screen-back-button";
 import { BudgetNestBrand } from "@/components/ui/budgetnest-brand";
 import { SelectField } from "@/components/ui/select-field";
 import { useAppTheme } from "@/theme/use-app-theme";
+import { typography } from "@/theme/tokens";
 
 const formatCount = (value: number) => new Intl.NumberFormat("en-PH").format(value);
 

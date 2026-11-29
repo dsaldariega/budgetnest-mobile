@@ -218,7 +218,7 @@ export default function LoansScreen() {
 }
 
 const s = StyleSheet.create({
-  safe:{flex:1},page:{flex:1,paddingHorizontal:20,paddingTop:18},header:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12},
+  safe:{flex:1},page:{flex:1,paddingHorizontal:20,paddingTop:20},header:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12,marginBottom:4},
   title: {fontSize: typography.screenTitle,fontWeight:"800",marginTop:4},add:{paddingHorizontal:17,paddingVertical:11,borderRadius:12},addText:{color:"#fff",fontWeight:"700"},
   sub:{fontSize:14,lineHeight:21,marginTop:8,marginBottom:18},card:{borderWidth:1,borderRadius:18,padding:17},row:{flexDirection:"row",alignItems:"center",gap:10},
   cardTitle:{fontSize:15,fontWeight:"700"},status:{fontSize:11,fontWeight:"800",textTransform:"uppercase"},moneyRow:{flexDirection:"row",alignItems:"baseline",justifyContent:"space-between",marginTop:9},

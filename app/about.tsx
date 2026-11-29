@@ -120,10 +120,10 @@ export default function AboutScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { padding: 19, paddingBottom: 38, gap: 11 },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 5 },
+  content: { padding: 20, paddingBottom: 38, gap: 12 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 4 },
   eyebrow: { fontSize: 10, fontWeight: "900", letterSpacing: 1 },
-  title: { fontSize: 25, fontWeight: "900", marginTop: 2 },
+  title: { fontSize: typography.screenTitle, fontWeight: "900", marginTop: 2 },
   hero: { borderRadius: 20, padding: 20, gap: 12, marginBottom: 6 },
   heroTitle: { color: "#fff", fontSize: 25, lineHeight: 31, fontWeight: "900", letterSpacing: -0.6 },
   heroText: { color: "rgba(255,255,255,0.88)", fontSize: 12, lineHeight: 19 },

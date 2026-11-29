@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: spacing.xl },
   back: { width: 44, height: 44, borderRadius: radius.md, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   copy: { flex: 1, minWidth: 0 },
-  title: { fontSize: 25, lineHeight: 31, fontWeight: "800", letterSpacing: -0.5 },
+  title: { fontSize: 27, lineHeight: 33, fontWeight: "800", letterSpacing: -0.5 },
   subtitle: { fontSize: 13, lineHeight: 18, marginTop: 3 },
   action: { fontSize: 13, fontWeight: "700" },
 });

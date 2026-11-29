@@ -19,7 +19,7 @@ export function SectionHeader({ title, actionLabel, onAction }: {
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: 36, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.md, marginBottom: spacing.md },
+  row: { minHeight: 36, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.sm, marginBottom: spacing.xs },
   title: { fontSize: 17, fontWeight: "800", letterSpacing: -0.2 },
   action: { minHeight: 40, justifyContent: "center", paddingHorizontal: 4 },
   actionText: { fontSize: 13, fontWeight: "700" },
