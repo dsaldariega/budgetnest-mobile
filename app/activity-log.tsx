@@ -138,7 +138,7 @@ export default function ActivityLogScreen() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow} style={styles.filterScroll}>
           {(ENTITY_FILTERS ?? []).map((item) => (
             <Pressable key={item.value} onPress={() => setEntityFilter(item.value)} style={chipStyle(entityFilter === item.value)}>
-              <Text numberOfLines={1} allowFontScaling={false} style={{ color: entityFilter === item.value ? "#FFFFFF" : palette.text, fontSize: 11, lineHeight: 14, fontWeight: "800" }}>{item.label}</Text>
+              <Text numberOfLines={1} allowFontScaling={false} style={{ color: entityFilter === item.value ? "#FFFFFF" : palette.text, fontSize: 11, lineHeight: 16, fontWeight: "800" }}>{item.label}</Text>
             </Pressable>
           ))}
         </ScrollView>
@@ -147,7 +147,7 @@ export default function ActivityLogScreen() {
         <View style={styles.dateFilterRow}>
           {(PERIOD_FILTERS ?? []).map((item) => (
             <Pressable key={item.value} onPress={() => setPeriodFilter(item.value)} style={chipStyle(periodFilter === item.value)}>
-              <Text style={{ color: periodFilter === item.value ? "#FFFFFF" : palette.text, fontSize: 11, fontWeight: "800" }}>{item.label}</Text>
+              <Text style={{ color: periodFilter === item.value ? "#FFFFFF" : palette.text, fontSize: 11, lineHeight: 16, fontWeight: "800" }}>{item.label}</Text>
             </Pressable>
           ))}
         </View>
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
   filterScroll: { flexGrow: 0 },
   filterRow: { flexDirection: "row", gap: 7, paddingRight: 18 },
   dateFilterRow: { flexDirection: "row", gap: 7, marginBottom: 4 },
-  chip: { minHeight: 36, borderWidth: 1, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  chip: { height: 40, borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   list: { gap: 10, paddingTop: 16, paddingBottom: 30 },
   activityCard: { borderWidth: 1, borderRadius: radius.md, padding: 12, flexDirection: "row", alignItems: "flex-start", gap: 11 },
   activityIcon: { width: 39, height: 39, borderRadius: 12, alignItems: "center", justifyContent: "center" },
