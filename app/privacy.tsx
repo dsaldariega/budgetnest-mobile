@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   importantText: { fontSize: 11, lineHeight: 18 },
   notice: { borderWidth: 1, borderRadius: radius.md, padding: 13, flexDirection: "row", alignItems: "flex-start", gap: 10 },
   noticeText: { flex: 1, fontSize: 11, lineHeight: 17 },
-  card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 11 },
+  card: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm + 3 },
   sectionHeader: { flexDirection: "row", alignItems: "center", gap: 11 },
   icon: { width: 41, height: 41, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   sectionTitle: { flex: 1, fontSize: 14, fontWeight: "900" },

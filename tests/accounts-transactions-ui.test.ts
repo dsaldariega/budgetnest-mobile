@@ -54,6 +54,6 @@ test("quick action routes still open the requested transaction type", () => {
 
 test("transaction history screen is named Transactions, distinct from the Activity Log", () => {
   assert.match(transactions, /TRANSACTIONS/);
-  assert.match(transactions, /}>Transactions<\\/Text>/);
+  assert.match(transactions, /}>Transactions<\/Text>/);
   assert.match(transactions, /placeholder="Search transactions"/);
 });

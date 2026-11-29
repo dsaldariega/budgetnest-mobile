@@ -129,12 +129,12 @@ export default function MoreScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 32 },
+  content: { paddingHorizontal: spacing.page, paddingTop: spacing.screenTop, paddingBottom: spacing.screenBottom },
   contentWide: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", maxWidth: 1160, width: "100%", alignSelf: "center" },
   intro: { width: "100%" },
   eyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 1.1 },
   title: { fontSize: typography.screenTitle, fontWeight: "800", marginTop: 2, marginBottom: 16, flexShrink: 1 },
-  group: { marginBottom: 16 },
+  group: { marginBottom: spacing.lg },
   groupWide: { width: "48%" },
   groupTitle: {
     fontSize: 10,
@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   },
   groupCard: {
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     paddingHorizontal: 10,
   },
   menuItem: {
