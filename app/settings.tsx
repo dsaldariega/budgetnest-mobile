@@ -237,6 +237,7 @@ export default function SettingsScreen() {
               onPress={() => { setError(""); void signIn().catch(e => setError(e instanceof Error ? e.message : "Unable to connect with Google.")); }}
               style={[styles.secondaryButton, { borderColor: palette.primary, opacity: authLoading || signingIn ? 0.6 : 1 }]}
             >
+              <MaterialCommunityIcons name="google" size={19} color={palette.primary} />
               <Text style={[styles.secondaryText, { color: palette.primary }]}>{signingIn ? "Connecting…" : "Connect with Google"}</Text>
             </Pressable>
           ) : (
