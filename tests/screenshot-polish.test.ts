@@ -13,6 +13,8 @@ test("activity log filter chips use shared sizing and avoid clipped text", () =>
   assert.match(source, /filterRow: \{ flexDirection: "row", alignItems: "center", gap: spacing\.sm, paddingRight: spacing\.lg, paddingVertical: spacing\.xs \}/);
   assert.match(source, /chip: \{[^}]*minHeight: controlSize\.chipHeight/);
   assert.match(source, /lineHeight: lineHeight\.chip/);
+  const chipGroup = readFileSync("src/components/ui/chip-group.tsx", "utf8");
+  assert.match(chipGroup, /minHeight: controlSize\.chipHeight/);
   assert.doesNotMatch(source, /lineHeight: 16/);
 });
 

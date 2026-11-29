@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { colors } from "@/theme/colors";
-import { controlSize, radius, spacing, typography } from "@/theme/tokens";
+import { controlSize, lineHeight, radius, spacing, typography } from "@/theme/tokens";
 import { resolveThemeMode } from "@/theme/mode";
 
 function luminance(hex: string): number {
@@ -39,8 +39,11 @@ test("shared layout tokens retain comfortable Android control dimensions", () =>
   assert.equal(spacing.lg, 16);
   assert.ok(controlSize.minHeight >= 48);
   assert.ok(controlSize.buttonHeight >= 48);
+  assert.equal(controlSize.chipHeight, 44);
+  assert.equal(controlSize.iconButton, 44);
   assert.ok(radius.md >= 12);
   assert.ok(typography.body >= 14);
+  assert.ok(lineHeight.chip >= 18);
 });
 
 test("saved light and dark preferences override the device appearance", () => {

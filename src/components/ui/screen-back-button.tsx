@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
+import { controlSize, radius } from "@/theme/tokens";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 type ScreenBackButtonProps = {
@@ -30,9 +31,9 @@ export function ScreenBackButton({
 
 const styles = StyleSheet.create({
   button: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
+    width: controlSize.iconButton,
+    height: controlSize.iconButton,
+    borderRadius: radius.md,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",

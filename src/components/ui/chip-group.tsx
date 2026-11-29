@@ -1,6 +1,6 @@
 import { ScrollView, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { useAppTheme } from "@/theme/use-app-theme";
-import { radius, spacing } from "@/theme/tokens";
+import { controlSize, radius, spacing } from "@/theme/tokens";
 
 export type ChipOption = { value: string; label: string; disabled?: boolean };
 
@@ -36,6 +36,6 @@ export function ChipGroup({
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  chip: { minHeight: 40, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, alignItems: "center", justifyContent: "center" },
+  chip: { minHeight: controlSize.chipHeight, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, alignItems: "center", justifyContent: "center" },
   label: { fontSize: 13, fontWeight: "700" },
 });

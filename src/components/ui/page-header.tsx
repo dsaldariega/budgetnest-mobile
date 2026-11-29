@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useAppTheme } from "@/theme/use-app-theme";
-import { radius, spacing } from "@/theme/tokens";
+import { controlSize, radius, spacing } from "@/theme/tokens";
 
 export function PageHeader({ title, subtitle, showBack = true, rightAction, onRightAction }: {
   title: string; subtitle?: string; showBack?: boolean; rightAction?: string; onRightAction?: () => void;
@@ -27,7 +27,7 @@ export function PageHeader({ title, subtitle, showBack = true, rightAction, onRi
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginBottom: spacing.xl },
-  back: { width: 44, height: 44, borderRadius: radius.md, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  back: { width: controlSize.iconButton, height: controlSize.iconButton, borderRadius: radius.md, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   copy: { flex: 1, minWidth: 0 },
   title: { fontSize: 27, lineHeight: 33, fontWeight: "800", letterSpacing: -0.5, flexShrink: 1 },
   subtitle: { fontSize: 13, lineHeight: 18, marginTop: 3 },

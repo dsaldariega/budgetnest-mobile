@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useState } from "react";
 import { useAppTheme } from "@/theme/use-app-theme";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { radius, spacing } from "@/theme/tokens";
+import { controlSize, radius, spacing, typography } from "@/theme/tokens";
 
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const WEEKDAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
@@ -118,8 +118,8 @@ export function DateField({
 }
 
 const s = StyleSheet.create({
-  label: { fontSize: 13, fontWeight: "700", marginTop: spacing.lg, marginBottom: spacing.sm },
-  field: { minHeight: 48, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: spacing.md },
+  label: { fontSize: typography.label, fontWeight: "700", marginTop: spacing.lg, marginBottom: spacing.sm },
+  field: { minHeight: controlSize.minHeight, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: spacing.md },
   modal: { paddingBottom: spacing.sm },
   calendarHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 },
   iconButton: { width: 44, height: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(100,116,139,0.08)" },
