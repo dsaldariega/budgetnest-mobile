@@ -15,7 +15,7 @@ test("activity log filter chips use shared sizing and avoid clipped text", () =>
   assert.match(source, /lineHeight: lineHeight\.chip/);
   const chipGroup = readFileSync("src/components/ui/chip-group.tsx", "utf8");
   assert.match(chipGroup, /minHeight: controlSize\.chipHeight/);
-  assert.doesNotMatch(source, /lineHeight: 16/);
+  assert.match(source, /<Text numberOfLines=\{1\} allowFontScaling=\{false\} style=\{\{[^}]*lineHeight: lineHeight\.chip/);
 });
 
 test("transactions tab uses clear naming and shared search/filter spacing", () => {
