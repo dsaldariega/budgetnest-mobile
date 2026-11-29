@@ -1,5 +1,5 @@
 import { useAppTheme } from "@/theme/use-app-theme";
-import { typography, radius } from "@/theme/tokens";
+import { typography, radius, spacing } from "@/theme/tokens";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -93,7 +93,7 @@ export default function PrivacyScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 38, gap: 12 },
+  content: { paddingHorizontal: spacing.page, paddingTop: spacing.screenTop, paddingBottom: spacing.screenBottom, gap: spacing.lg },
   header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 4 },
   eyebrow: { fontSize: 10, fontWeight: "900", letterSpacing: 1 },
   title: { fontSize: typography.screenTitle, fontWeight: "900", marginTop: 2, flexShrink: 1 },

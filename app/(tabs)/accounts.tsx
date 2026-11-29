@@ -28,7 +28,7 @@ import { toMinorUnits } from "@/domain/money";
 import { createSettingsRepository } from "@/database/repositories/settings-repository";
 import { EmptyState } from "@/components/EmptyState";
 import { Button, ChipGroup, TextField } from "@/components/ui";
-import { spacing, typography } from "@/theme/tokens";
+import { spacing, typography, radius } from "@/theme/tokens";
 import { useToast } from "@/context/toast-context";
 
 const TYPES: { value: AccountType; label: string; icon: keyof typeof MaterialCommunityIcons.glyphMap }[] = [
@@ -485,7 +485,7 @@ export default function AccountsScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  page: { flex: 1, paddingHorizontal: 20, paddingTop: 18 },
+  page: { flex: 1, paddingHorizontal: spacing.page, paddingTop: spacing.screenTop },
   widePage: { width: "100%", maxWidth: 1120, alignSelf: "center" },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   eyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 1 },

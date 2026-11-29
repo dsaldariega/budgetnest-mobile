@@ -5,7 +5,7 @@ import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { ScreenBackButton } from "@/components/ui/screen-back-button";
-import { typography } from "@/theme/tokens";
+import { typography, spacing, radius } from "@/theme/tokens";
 
 const FEATURES = [
   { icon: "wallet-outline", title: "Accounts and transactions", detail: "Track accounts, income, expenses, and transfers in one place." },
@@ -121,7 +121,7 @@ export default function AboutScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { padding: 20, paddingBottom: 38, gap: 12 },
+  content: { padding: spacing.page, paddingBottom: spacing.screenBottom, gap: spacing.lg },
   header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 4 },
   eyebrow: { fontSize: 10, fontWeight: "900", letterSpacing: 1 },
   title: { fontSize: typography.screenTitle, fontWeight: "900", marginTop: 2, flexShrink: 1 },

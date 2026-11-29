@@ -16,7 +16,7 @@ import { ScreenBackButton } from "@/components/ui/screen-back-button";
 import { BudgetNestBrand } from "@/components/ui/budgetnest-brand";
 import { SelectField } from "@/components/ui/select-field";
 import { useAppTheme } from "@/theme/use-app-theme";
-import { typography } from "@/theme/tokens";
+import { typography, spacing, radius } from "@/theme/tokens";
 import { useToast } from "@/context/toast-context";
 
 const formatCount = (value: number) => new Intl.NumberFormat("en-PH").format(value);
@@ -349,12 +349,12 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 40, gap: 14 },
+  content: { paddingHorizontal: spacing.page, paddingTop: spacing.screenTop, paddingBottom: spacing.screenBottom, gap: spacing.lg },
   pageHeader: { flexDirection: "row", alignItems: "center", gap: 12 },
   eyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 1.1 },
-  title: { fontSize: 29, fontWeight: "800", marginTop: 1, flexShrink: 1 },
+  title: { fontSize: typography.screenTitle, fontWeight: "800", marginTop: 1, flexShrink: 1 },
   subtitle: { fontSize: 14, lineHeight: 21, marginTop: -8, marginBottom: 4 },
-  card: { borderWidth: 1, borderRadius: 18, padding: 18 },
+  card: { borderWidth: 1, borderRadius: radius.lg, padding: 18 },
   cardTitle: { fontSize: 17, fontWeight: "800" },
   sectionLabel: { fontSize: 10, fontWeight: "900", letterSpacing: 0.8 },
   dataSummary: { fontSize: 13, fontWeight: "800", marginTop: 8 },

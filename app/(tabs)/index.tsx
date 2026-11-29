@@ -1,5 +1,5 @@
 import { useAppTheme } from "@/theme/use-app-theme";
-import { radius } from "@/theme/tokens";
+import { radius, spacing, typography } from "@/theme/tokens";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -234,7 +234,7 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 34, gap: 12 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 2 },
   brand: { fontSize: 11, fontWeight: "800", letterSpacing: 1.2 },
-  greeting: { fontSize: 27, fontWeight: "800", letterSpacing: -0.7, marginTop: 3 },
+  greeting: { fontSize: typography.screenTitle, fontWeight: "800", letterSpacing: -0.7, marginTop: 3 },
   headerAction: { width: 44, height: 44, borderWidth: 1, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   heroCard: { borderRadius: 20, padding: 18, marginTop: 2 },
   heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },

@@ -1,4 +1,5 @@
 import { useAppTheme } from "@/theme/use-app-theme";
+import { spacing, typography, radius } from "@/theme/tokens";
 
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -132,7 +133,7 @@ const styles = StyleSheet.create({
   contentWide: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", maxWidth: 1160, width: "100%", alignSelf: "center" },
   intro: { width: "100%" },
   eyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 1.1 },
-  title: { fontSize: 27, fontWeight: "800", marginTop: 2, marginBottom: 16, flexShrink: 1 },
+  title: { fontSize: typography.screenTitle, fontWeight: "800", marginTop: 2, marginBottom: 16, flexShrink: 1 },
   group: { marginBottom: 16 },
   groupWide: { width: "48%" },
   groupTitle: {
