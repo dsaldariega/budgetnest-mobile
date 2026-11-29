@@ -16,7 +16,6 @@ import type { ThemePreference } from "@/database/repositories/settings-repositor
 import { TransactionDataTools } from "@/components/settings/transaction-data-tools";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { ScreenBackButton } from "@/components/ui/screen-back-button";
-import { BudgetNestBrand } from "@/components/ui/budgetnest-brand";
 import { SelectField } from "@/components/ui/select-field";
 import { useAppTheme } from "@/theme/use-app-theme";
 import { typography, spacing, radius } from "@/theme/tokens";
@@ -227,7 +226,7 @@ export default function SettingsScreen() {
     }
   };
 
-  const googleProfile = user?.user as (typeof user.user & { photo?: string; name?: string }) | undefined;
+  const googleProfile = user ? (user.user as { photo?: string; name?: string }) : undefined;
 
   const totalRecords = overview
     ? Object.values(overview.counts).reduce((total, count) => total + count, 0)
