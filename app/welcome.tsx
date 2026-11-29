@@ -115,7 +115,7 @@ export default function WelcomeScreen() {
                     <ActivityIndicator color="#4285F4" />
                   ) : (
                     <Image
-                      source={require("@/assets/google-g-logo.png")}
+                      source={require("../assets/google-g-logo.png")}
                       style={styles.googleLogo}
                       accessibilityLabel="Google logo"
                     />

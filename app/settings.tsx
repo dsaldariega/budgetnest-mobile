@@ -248,7 +248,7 @@ export default function SettingsScreen() {
               style={[styles.googleConnectButton, { opacity: authLoading || signingIn ? 0.6 : 1 }]}
             >
               <Image
-                source={require("@/assets/google-g-logo.png")}
+                source={require("../assets/google-g-logo.png")}
                 style={styles.googleLogo}
                 accessibilityLabel="Google logo"
               />
