@@ -22,7 +22,8 @@ test("account actions are discoverable and account form uses shared controls", (
 test("account currency is validated for new accounts and preserved on edit", () => {
   assert.match(accounts, /\^\[A-Za-z\]\{3\}\$/);
   assert.match(accounts, /editing\?\.currencyCode \?\? currency\.trim\(\)\.toUpperCase\(\)/);
-  assert.match(accounts, /editable=\{!editing\}/);
+  assert.match(accounts, /editable=\{false\}/);
+  assert.match(accounts, /To change your currency code, please go to Settings\./);
 });
 
 test("transaction form keeps amount-first entry and shared controls", () => {
