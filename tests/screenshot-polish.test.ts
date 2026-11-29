@@ -10,6 +10,6 @@ test("recurring frequency choices stay on one line on narrow screens", () => {
 
 test("activity log filter chips retain their width and trailing scroll space", () => {
   const source = readFileSync("app/activity-log.tsx", "utf8");
-  assert.match(source, /filterRow: \{ flexDirection: "row", gap: 7, paddingRight: 18 \}/);
+  assert.match(source, /filterRow: \{ flexDirection: "row", gap: spacing\.sm, paddingRight: spacing\.lg \}/);
   assert.match(source, /chip: \{[^}]*flexShrink: 0/);
 });
