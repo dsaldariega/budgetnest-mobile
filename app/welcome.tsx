@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Text,
   ActivityIndicator,
+  Image,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -103,14 +104,18 @@ export default function WelcomeScreen() {
                 <Pressable
                   disabled={signingIn}
                   onPress={() => void connectGoogle()}
-                  style={styles.secondaryAction}
+                  style={[styles.googleButton, { opacity: signingIn ? 0.6 : 1 }]}
                 >
                   {signingIn ? (
-                    <ActivityIndicator color={palette.primary} />
+                    <ActivityIndicator color="#4285F4" />
                   ) : (
-                    <MaterialCommunityIcons name="google" size={17} color={palette.primary} />
+                    <Image
+                      source={{ uri: "https://developers.google.com/static/identity/images/g-logo.png" }}
+                      style={styles.googleLogo}
+                      accessibilityLabel="Google logo"
+                    />
                   )}
-                  <Text style={[styles.secondaryActionText, { color: palette.primary }]}>
+                  <Text style={styles.googleButtonText}>
                     {signingIn ? "Connecting…" : "Connect with Google"}
                   </Text>
                 </Pressable>
@@ -161,7 +166,7 @@ const styles = StyleSheet.create({
   slider: { flex: 1 },
   sliderContent: { alignItems: "stretch" },
   slide: { flex: 1, alignItems: "center", paddingHorizontal: 30, paddingTop: 22 },
-  slideActions: { width: "100%", marginTop: 24, gap: 8 },
+  slideActions: { width: "100%", marginTop: 24, gap: 12 },
   illustration: { width: 188, height: 188, borderRadius: 60, alignItems: "center", justifyContent: "center", marginBottom: 34 },
   illustrationInner: { width: 132, height: 132, borderRadius: 42, alignItems: "center", justifyContent: "center" },
   heading: { fontSize: 29, lineHeight: 36, fontWeight: "900", letterSpacing: -0.8, textAlign: "center", marginTop: 12, maxWidth: 340 },
@@ -173,6 +178,9 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
   secondaryAction: { minHeight: 36, alignItems: "center", justifyContent: "center" },
   secondaryActionText: { fontSize: 13, fontWeight: "700" },
+  googleButton: { minHeight: 50, borderRadius: 13, borderWidth: 1, borderColor: "#747775", backgroundColor: "#FFFFFF", paddingHorizontal: 16, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 10 },
+  googleLogo: { width: 20, height: 20 },
+  googleButtonText: { color: "#1F1F1F", fontSize: 14, lineHeight: 20, fontWeight: "600" },
   footerNote: { fontSize: 10, textAlign: "center", marginTop: 1 },
   connectError: { fontSize: 11, lineHeight: 16, textAlign: "center" },
 });
