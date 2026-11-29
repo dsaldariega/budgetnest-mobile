@@ -15,7 +15,7 @@ import { toMinorUnits } from "@/domain/money";
 import { SelectField, type SelectOption } from "@/components/ui/select-field";
 import { DateField } from "@/components/ui/date-field";
 import { Button, ChipGroup, TextField } from "@/components/ui";
-import { spacing, typography } from "@/theme/tokens";
+import { controlSize, lineHeight, radius, spacing, typography } from "@/theme/tokens";
 import { colors } from "@/theme/colors";
 import { useToast } from "@/context/toast-context";
 
@@ -92,7 +92,7 @@ export default function TransactionsScreen() {
         getTransferDestinationAccountId(activeAccountIds, sourceAccountId, current),
       );
       setError("");
-    } catch (e) { setError(e instanceof Error ? e.message : "Unable to load activity."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to load transactions."); }
   }, [historyRepo, txRepo, accountRepo, filter, search, fromDate, toDate, accountName, categoryName, accountId]);
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
@@ -209,12 +209,12 @@ export default function TransactionsScreen() {
     <SafeAreaView style={[s.safe, { backgroundColor: p.background }]} edges={["top", "left", "right"]}>
       <View style={s.page}>
         <View style={s.header}>
-          <View style={{ flex: 1, minWidth: 0 }}><Text style={{ color: p.primary, fontSize: 11, fontWeight: "800", letterSpacing: 1 }}>FINANCIAL HISTORY</Text><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.title, { color: p.text }]}>Activity</Text></View>
+          <View style={{ flex: 1, minWidth: 0 }}><Text style={{ color: p.primary, fontSize: 11, fontWeight: "800", letterSpacing: 1 }}>TRANSACTIONS</Text><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.title, { color: p.text }]}>Transactions</Text></View>
           <Pressable onPress={() => void openNew()} style={[s.add, { backgroundColor: p.primary }]}><MaterialCommunityIcons name="plus" size={18} color={p.onPrimary} /><Text style={[s.addText, { color: p.onPrimary }]}>Add</Text></Pressable>
         </View>
         <Text style={[s.sub, { color: p.textMuted }]}>Create and manage transactions, while keeping loans, subscriptions, and savings activity in the same history.</Text>
 
-        <View style={[s.searchBox, { backgroundColor: p.surface, borderColor: p.border }]}><TextInput value={search} onChangeText={setSearch} placeholder="Search activity" placeholderTextColor={p.textMuted} style={[s.searchInput, { color: p.text }]} />{search || fromDate || toDate || accountName || categoryName || filter !== "all" ? <Pressable onPress={() => { setFilter("all"); setSearch(""); setFromDate(""); setToDate(""); setAccountName(""); setCategoryName(""); }}><Text style={{ color: p.primary, fontWeight: "700", fontSize: 12 }}>Clear</Text></Pressable> : null}</View>
+        <View style={[s.searchBox, { backgroundColor: p.surface, borderColor: p.border }]}><TextInput value={search} onChangeText={setSearch} placeholder="Search transactions" placeholderTextColor={p.textMuted} style={[s.searchInput, { color: p.text }]} />{search || fromDate || toDate || accountName || categoryName || filter !== "all" ? <Pressable onPress={() => { setFilter("all"); setSearch(""); setFromDate(""); setToDate(""); setAccountName(""); setCategoryName(""); }}><Text style={{ color: p.primary, fontWeight: "700", fontSize: 12 }}>Clear</Text></Pressable> : null}</View>
         <Pressable onPress={() => setShowFilters(value => !value)} style={[s.filtersToggle, { backgroundColor: p.surface, borderColor: p.border }]} accessibilityRole="button" accessibilityLabel="Toggle activity filters">
           <View style={s.filtersToggleLabel}>
             <MaterialCommunityIcons name="tune-variant" size={16} color={p.primary} />
@@ -231,7 +231,7 @@ export default function TransactionsScreen() {
 
         {error ? <View style={[s.error, { backgroundColor: p.dangerSoft }]}><Text style={{ color: p.expense, fontWeight: "800", fontSize: 12 }}>{error}</Text></View> : null}
         <ScrollView contentContainerStyle={s.list}>
-          {items.length === 0 ? <View style={[s.empty, { backgroundColor: p.surface, borderColor: p.border }]}><MaterialCommunityIcons name="receipt-text-outline" size={34} color={p.primary}/><Text style={[s.itemTitle, { color: p.text, marginTop: 10 }]}>No activity found</Text><Text style={{ color: p.textMuted, fontSize: 13, marginTop: 6, textAlign: "center" }}>Try a different filter, or add your first transaction.</Text><Pressable onPress={() => void openNew()} style={[s.primaryButton, { backgroundColor: p.primary }]}><Text style={[s.primaryButtonText, { color: p.onPrimary }]}>Add transaction</Text></Pressable></View> :
+          {items.length === 0 ? <View style={[s.empty, { backgroundColor: p.surface, borderColor: p.border }]}><MaterialCommunityIcons name="receipt-text-outline" size={34} color={p.primary}/><Text style={[s.itemTitle, { color: p.text, marginTop: 10 }]}>No transactions found</Text><Text style={{ color: p.textMuted, fontSize: 13, marginTop: 6, textAlign: "center" }}>Try a different filter, or add your first transaction.</Text><Pressable onPress={() => void openNew()} style={[s.primaryButton, { backgroundColor: p.primary }]}><Text style={[s.primaryButtonText, { color: p.onPrimary }]}>Add transaction</Text></Pressable></View> :
           items.map(item => {
             const prefix = historyAmountPrefix(item.kind);
             const editable = (item.kind === "income" || item.kind === "expense" || item.kind === "transfer") && !isLinkedTransactionId(item.id);
@@ -313,11 +313,11 @@ function DetailRow({ label, value, color, muted }: { label: string; value: strin
   return <View style={s.detailRow}><Text style={{ color: muted, fontSize: 12 }}>{label}</Text><Text style={{ color, fontSize: 13, fontWeight: "700", textAlign: "right", flexShrink: 1 }}>{value}</Text></View>;
 }
 const s = StyleSheet.create({
-  safe:{flex:1},page:{flex:1,paddingHorizontal:20,paddingTop:18},header:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12},
+  safe:{flex:1},page:{flex:1,paddingHorizontal:spacing.page,paddingTop:spacing.screenTop},header:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12},
   title:{fontSize: typography.screenTitle,fontWeight:"800",marginTop:2,flexShrink:1},add:{flexDirection:"row",alignItems:"center",gap:5,paddingHorizontal:15,paddingVertical:11,borderRadius:12},addText:{color:"#fff",fontWeight:"700"},
-  sub:{fontSize:14,lineHeight:21,marginTop:8,marginBottom:15},filtersToggle:{minHeight:44,borderWidth:1,borderRadius:13,paddingHorizontal:12,flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginTop:2,marginBottom:8},filtersToggleLabel:{flexDirection:"row",alignItems:"center",gap:7},filterBadge:{borderRadius:10,paddingHorizontal:7,paddingVertical:3},filterBadgeText:{color:"#fff",fontSize:9,fontWeight:"800"},filters:{flexDirection:"row",flexWrap:"wrap",gap:6,paddingBottom:8},filter:{borderWidth:1,borderRadius:16,paddingHorizontal:10,paddingVertical:7},
-  searchBox:{minHeight:46,borderWidth:1,borderRadius:13,flexDirection:"row",alignItems:"center",paddingHorizontal:13},searchInput:{flex:1,paddingVertical:10,fontSize:13},
-  dateRow:{flexDirection:"row",gap:8}, compactRow:{flexDirection:"row",gap:8,alignItems:"flex-start"}, quickAmounts:{flexDirection:"row",gap:8,marginTop:8}, quickChip:{borderWidth:1,borderRadius:18,paddingHorizontal:14,paddingVertical:9}, categoryScroll:{gap:8,paddingVertical:2}, categoryChip:{borderWidth:1,borderRadius:18,paddingHorizontal:13,paddingVertical:9,maxWidth:130}, noteToggle:{flexDirection:"row",alignItems:"center",gap:7,marginTop:15,paddingVertical:4},filterInput:{flex:1,borderWidth:1,borderRadius:12,paddingHorizontal:12,paddingVertical:10,fontSize:11,marginTop:8},
+  sub:{fontSize:typography.body,lineHeight:lineHeight.relaxed,marginTop:spacing.sm,marginBottom:spacing.lg},filtersToggle:{minHeight:controlSize.minHeight,borderWidth:1,borderRadius:radius.md,paddingHorizontal:spacing.md,flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginTop:0,marginBottom:spacing.md},filtersToggleLabel:{flexDirection:"row",alignItems:"center",gap:spacing.sm},filterBadge:{borderRadius:10,paddingHorizontal:7,paddingVertical:3},filterBadgeText:{color:"#fff",fontSize:9,fontWeight:"800"},filters:{flexDirection:"row",flexWrap:"wrap",gap:spacing.sm,paddingBottom:spacing.sm},filter:{minHeight:controlSize.chipHeight,borderWidth:1,borderRadius:radius.pill,paddingHorizontal:spacing.md,paddingVertical:spacing.sm,alignItems:"center",justifyContent:"center"},
+  searchBox:{minHeight:controlSize.searchHeight,borderWidth:1,borderRadius:radius.md,flexDirection:"row",alignItems:"center",paddingHorizontal:spacing.md,marginBottom:spacing.md},searchInput:{flex:1,paddingVertical:spacing.sm,fontSize:typography.bodySmall},
+  dateRow:{flexDirection:"row",gap:spacing.sm}, compactRow:{flexDirection:"row",gap:8,alignItems:"flex-start"}, quickAmounts:{flexDirection:"row",gap:8,marginTop:8}, quickChip:{borderWidth:1,borderRadius:18,paddingHorizontal:14,paddingVertical:9}, categoryScroll:{gap:8,paddingVertical:2}, categoryChip:{borderWidth:1,borderRadius:18,paddingHorizontal:13,paddingVertical:9,maxWidth:130}, noteToggle:{flexDirection:"row",alignItems:"center",gap:7,marginTop:15,paddingVertical:4},filterInput:{flex:1,borderWidth:1,borderRadius:12,paddingHorizontal:12,paddingVertical:10,fontSize:11,marginTop:8},
   list:{gap:10,paddingTop:14,paddingBottom:40},card:{borderWidth:1,borderRadius:16,padding:14},itemRow:{flexDirection:"row",alignItems:"center",gap:10},dot:{width:9,height:9,borderRadius:5},
   itemTitle:{fontSize:14,fontWeight:"700"},bottom:{flexDirection:"row",justifyContent:"space-between",gap:10,marginTop:12},rowActions:{flexDirection:"row",justifyContent:"flex-end",gap:18,marginTop:12,paddingTop:10,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:"rgba(100,116,139,0.18)"},
   empty:{borderWidth:1,borderRadius:16,padding:22,marginTop:12,alignItems:"center"},primaryButton:{minHeight:48,borderRadius:13,alignItems:"center",justifyContent:"center",paddingHorizontal:16,marginTop:16},primaryButtonText:{color:"#fff",fontSize:13,fontWeight:"800"},

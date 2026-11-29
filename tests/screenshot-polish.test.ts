@@ -13,3 +13,14 @@ test("activity log filter chips retain their width and trailing scroll space", (
   assert.match(source, /filterRow: \{ flexDirection: "row", gap: spacing\.sm, paddingRight: spacing\.lg \}/);
   assert.match(source, /chip: \{[^}]*flexShrink: 0/);
 });
+
+
+test("transactions tab uses clear naming and shared search/filter spacing", () => {
+  const source = readFileSync("app/(tabs)/transactions.tsx", "utf8");
+  const tabs = readFileSync("app/(tabs)/_layout.tsx", "utf8");
+  assert.match(source, /}>Transactions<\\/Text>/);
+  assert.match(source, /placeholder="Search transactions"/);
+  assert.match(source, /searchBox:\\{[^}]*marginBottom:spacing\\.md/);
+  assert.match(source, /filtersToggle:\\{[^}]*marginBottom:spacing\\.md/);
+  assert.match(tabs, /title: "Transactions"[\\s\\S]*tabBarLabel: \\(\\{ focused \\}\\) => <TabLabel label="Transactions"/);
+});

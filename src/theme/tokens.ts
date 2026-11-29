@@ -7,6 +7,8 @@ export const spacing = {
   "2xl": 24,
   "3xl": 32,
   page: 20,
+  screenTop: 18,
+  screenBottom: 32,
   section: 16,
   card: 14,
   form: { padding: 20, fieldTop: 16, labelGap: 8, actionTop: 24 },
@@ -29,8 +31,17 @@ export const typography = {
   label: 13,
 } as const;
 
+export const lineHeight = {
+  chip: 20,
+  body: 20,
+  relaxed: 22,
+  screenTitle: 34,
+} as const;
+
 export const controlSize = {
   minHeight: 48,
   buttonHeight: 50,
   iconButton: 44,
+  chipHeight: 44,
+  searchHeight: 48,
 } as const;

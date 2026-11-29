@@ -83,8 +83,8 @@ export default function TabLayout() {
       <Tabs.Screen
         name="transactions"
         options={{
-          title: "Activity",
-          tabBarLabel: ({ focused }) => <TabLabel label="Activity" focused={focused} dark={isDark} />,
+          title: "Transactions",
+          tabBarLabel: ({ focused }) => <TabLabel label="Transactions" focused={focused} dark={isDark} />,
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons name="receipt-text-outline" size={size} color={typeof color === "number" ? palette.textMuted : color ?? palette.textMuted} />
           ),

@@ -1,5 +1,5 @@
 import { useAppTheme } from "@/theme/use-app-theme";
-import { typography, radius, spacing } from "@/theme/tokens";
+import { controlSize, lineHeight, typography, radius, spacing } from "@/theme/tokens";
 import { useCallback, useMemo, useState } from "react";
 import {
   Pressable,
@@ -134,11 +134,11 @@ export default function ActivityLogScreen() {
           {search ? <Pressable onPress={() => setSearch("")}><MaterialCommunityIcons name="close-circle" size={18} color={palette.textMuted} /></Pressable> : null}
         </View>
 
-        <Text style={[styles.filterLabel, { color: palette.textMuted }]}>ACTIVITY TYPE</Text>
+        <Text style={[styles.filterLabel, { color: palette.textMuted }]}>RECORD TYPE</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow} style={styles.filterScroll}>
           {(ENTITY_FILTERS ?? []).map((item) => (
             <Pressable key={item.value} onPress={() => setEntityFilter(item.value)} style={chipStyle(entityFilter === item.value)}>
-              <Text numberOfLines={1} allowFontScaling={false} style={{ color: entityFilter === item.value ? "#FFFFFF" : palette.text, fontSize: 11, lineHeight: 16, fontWeight: "800" }}>{item.label}</Text>
+              <Text numberOfLines={1} allowFontScaling={false} style={{ color: entityFilter === item.value ? "#FFFFFF" : palette.text, fontSize: typography.caption, lineHeight: lineHeight.chip, fontWeight: "800" }}>{item.label}</Text>
             </Pressable>
           ))}
         </ScrollView>
@@ -147,7 +147,7 @@ export default function ActivityLogScreen() {
         <View style={styles.dateFilterRow}>
           {(PERIOD_FILTERS ?? []).map((item) => (
             <Pressable key={item.value} onPress={() => setPeriodFilter(item.value)} style={chipStyle(periodFilter === item.value)}>
-              <Text style={{ color: periodFilter === item.value ? "#FFFFFF" : palette.text, fontSize: 11, lineHeight: 16, fontWeight: "800" }}>{item.label}</Text>
+              <Text style={{ color: periodFilter === item.value ? "#FFFFFF" : palette.text, fontSize: typography.caption, lineHeight: lineHeight.chip, fontWeight: "800" }}>{item.label}</Text>
             </Pressable>
           ))}
         </View>
@@ -197,23 +197,23 @@ export default function ActivityLogScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  page: { flex: 1, paddingHorizontal: 20, paddingTop: 18 },
+  page: { flex: 1, paddingHorizontal: spacing.page, paddingTop: spacing.screenTop },
   header: { flexDirection: "row", alignItems: "center", gap: 11 },
   eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1 },
   title: { fontSize: typography.screenTitle, fontWeight: "900", marginTop: 2, flexShrink: 1 },
   refresh: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  subtitle: { fontSize: 12, lineHeight: 18, marginTop: 10, marginBottom: 16 },
+  subtitle: { fontSize: typography.caption, lineHeight: lineHeight.body, marginTop: spacing.sm, marginBottom: spacing.lg },
   summaryRow: { flexDirection: "row", gap: 9, marginBottom: 14 },
   summaryCard: { flex: 1, borderWidth: 1, borderRadius: radius.md, padding: 12, gap: 5 },
   summaryLabel: { fontSize: 9, fontWeight: "800", letterSpacing: 0.5 },
   summaryValue: { fontSize: 23, fontWeight: "900" },
-  searchBox: { minHeight: 44, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.md },
+  searchBox: { minHeight: controlSize.searchHeight, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.md },
   searchInput: { flex: 1, paddingVertical: 9, fontSize: 13 },
   filterLabel: { fontSize: 9, fontWeight: "900", letterSpacing: 0.8, marginTop: spacing.lg, marginBottom: spacing.sm },
-  filterScroll: { flexGrow: 0 },
-  filterRow: { flexDirection: "row", gap: spacing.sm, paddingRight: spacing.lg },
-  dateFilterRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md },
-  chip: { height: 40, borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  filterScroll: { minHeight: controlSize.chipHeight, flexGrow: 0 },
+  filterRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingRight: spacing.lg, paddingVertical: spacing.xs },
+  dateFilterRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.md },
+  chip: { minHeight: controlSize.chipHeight, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   list: { gap: spacing.sm + 2, paddingTop: spacing.lg, paddingBottom: spacing["3xl"] },
   activityCard: { borderWidth: 1, borderRadius: radius.md, padding: 12, flexDirection: "row", alignItems: "flex-start", gap: 11 },
   activityIcon: { width: 39, height: 39, borderRadius: 12, alignItems: "center", justifyContent: "center" },
