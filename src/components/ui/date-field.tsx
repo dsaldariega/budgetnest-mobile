@@ -1,9 +1,10 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useState } from "react";
+import Animated, { FadeIn, FadeOut, useReducedMotion } from "react-native-reanimated";
 import { useAppTheme } from "@/theme/use-app-theme";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { controlSize, radius, spacing, typography } from "@/theme/tokens";
+import { controlSize, motion, radius, spacing, typography } from "@/theme/tokens";
 
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const WEEKDAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
@@ -27,6 +28,7 @@ export function DateField({
   label: string; value: string; onChange: (value: string) => void; placeholder?: string; required?: boolean; disabled?: boolean;
 }) {
   const { palette: p } = useAppTheme();
+  const reducedMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
   const initial = parseDate(value);
   const [viewMonth, setViewMonth] = useState(initial.getMonth());
@@ -64,6 +66,7 @@ export function DateField({
 
       <BottomSheet visible={open} title="Select date" onClose={() => setOpen(false)}>
         <View style={[s.modal, { backgroundColor: p.background }]}>
+          <Animated.View key={mode} entering={reducedMotion ? undefined : FadeIn.duration(motion.state)} exiting={reducedMotion ? undefined : FadeOut.duration(100)}>
           <Text style={{ color: p.textMuted, fontSize: 12, marginBottom: 12 }}>Choose month, day, and year</Text>
 
           {mode === "calendar" ? (
@@ -111,6 +114,7 @@ export function DateField({
               </View>
             </>
           )}
+          </Animated.View>
         </View>
       </BottomSheet>
     </>

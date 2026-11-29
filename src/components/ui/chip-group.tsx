@@ -1,6 +1,7 @@
 import { ScrollView, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
+import Animated, { cubicBezier, useReducedMotion } from "react-native-reanimated";
 import { useAppTheme } from "@/theme/use-app-theme";
-import { controlSize, radius, spacing } from "@/theme/tokens";
+import { controlSize, motion, radius, spacing } from "@/theme/tokens";
 
 export type ChipOption = { value: string; label: string; disabled?: boolean };
 
@@ -14,6 +15,7 @@ export function ChipGroup({
   style?: ViewStyle;
 }) {
   const { palette } = useAppTheme();
+  const reducedMotion = useReducedMotion();
   const chips = options.map(option => {
     const active = option.value === value;
     return (
@@ -23,9 +25,22 @@ export function ChipGroup({
         accessibilityState={{ selected: active, disabled: Boolean(option.disabled) }}
         disabled={option.disabled}
         onPress={() => onChange(option.value)}
-        style={[styles.chip, { backgroundColor: active ? palette.primarySoft : palette.surface, borderColor: active ? palette.primary : palette.border, opacity: option.disabled ? 0.45 : 1 }]}
+        style={[styles.chip, { opacity: option.disabled ? 0.45 : 1 }]}
       >
-        <Text style={[styles.label, { color: active ? palette.primaryText : palette.text }]}>{option.label}</Text>
+        <Animated.View style={[styles.chipContent, {
+          backgroundColor: active ? palette.primarySoft : palette.surface,
+          borderColor: active ? palette.primary : palette.border,
+          transitionProperty: "backgroundColor, borderColor",
+          transitionDuration: reducedMotion ? "0ms" : `${motion.state}ms`,
+          transitionTimingFunction: cubicBezier(0.23, 1, 0.32, 1),
+        }]}>
+          <Animated.Text style={[styles.label, {
+            color: active ? palette.primaryText : palette.text,
+            transitionProperty: "color",
+            transitionDuration: reducedMotion ? "0ms" : `${motion.state}ms`,
+            transitionTimingFunction: cubicBezier(0.23, 1, 0.32, 1),
+          }]}>{option.label}</Animated.Text>
+        </Animated.View>
       </Pressable>
     );
   });
@@ -36,6 +51,7 @@ export function ChipGroup({
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  chip: { minHeight: controlSize.chipHeight, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, alignItems: "center", justifyContent: "center" },
+  chip: { minHeight: controlSize.chipHeight, borderRadius: radius.pill, overflow: "hidden" },
+  chipContent: { minHeight: controlSize.chipHeight, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, alignItems: "center", justifyContent: "center" },
   label: { fontSize: 13, fontWeight: "700" },
 });

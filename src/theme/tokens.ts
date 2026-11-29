@@ -45,3 +45,8 @@ export const controlSize = {
   chipHeight: 44,
   searchHeight: 48,
 } as const;
+export const motion = {
+  press: 120,
+  state: 180,
+  overlay: 240,
+} as const;

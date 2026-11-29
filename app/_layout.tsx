@@ -8,14 +8,16 @@ import { GoogleAuthProvider } from "@/context/google-auth-context";
 import { ThemePreferenceProvider } from "@/context/theme-context";
 import { useAppTheme } from "@/theme/use-app-theme";
 import { ToastProvider } from "@/context/toast-context";
-
-const slideScreenOptions = {
-  presentation: "card" as const,
-  animation: "slide_from_right" as const,
-};
+import { useReducedMotion } from "react-native-reanimated";
 
 function RootNavigator() {
   const { mode, loading, palette } = useAppTheme();
+  const reducedMotion = useReducedMotion();
+  const pushScreenOptions = {
+    presentation: "card" as const,
+    animation: reducedMotion ? "fade" as const : "slide_from_right" as const,
+    animationMatchesGesture: true,
+  };
 
   if (loading) {
     return <View style={{ flex: 1, backgroundColor: palette.background }} />;
@@ -27,13 +29,14 @@ function RootNavigator() {
       <Stack
         screenOptions={{
           headerShown: false,
+          animation: reducedMotion ? "fade" : "default",
           contentStyle: { backgroundColor: palette.background },
         }}
       >
         <Stack.Screen name="index" />
         <Stack.Screen name="welcome" />
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="budgets" options={slideScreenOptions} />
+        <Stack.Screen name="budgets" options={pushScreenOptions} />
         <Stack.Screen name="goals" options={slideScreenOptions} />
         <Stack.Screen name="loans" options={slideScreenOptions} />
         <Stack.Screen name="subscriptions" options={slideScreenOptions} />
