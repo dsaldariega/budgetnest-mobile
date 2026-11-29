@@ -1,6 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useAppTheme } from "@/theme/use-app-theme";
-import { spacing } from "@/theme/tokens";
 
 export function SectionHeader({ title, actionLabel, onAction }: {
   title: string; actionLabel?: string; onAction?: () => void;
