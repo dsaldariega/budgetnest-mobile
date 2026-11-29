@@ -32,13 +32,13 @@ export function ChipGroup({
           borderColor: active ? palette.primary : palette.border,
           transitionProperty: "backgroundColor, borderColor",
           transitionDuration: reducedMotion ? "0ms" : `${motion.state}ms`,
-          transitionTimingFunction: "cubic-bezier(0.23, 1, 0.32, 1)",
+          transitionTimingFunction: "ease-out",
         }]}>
           <Animated.Text style={[styles.label, {
             color: active ? palette.primaryText : palette.text,
             transitionProperty: "color",
             transitionDuration: reducedMotion ? "0ms" : `${motion.state}ms`,
-            transitionTimingFunction: "cubic-bezier(0.23, 1, 0.32, 1)",
+            transitionTimingFunction: "ease-out",
           }]}>{option.label}</Animated.Text>
         </Animated.View>
       </Pressable>
