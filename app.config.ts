@@ -11,22 +11,23 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   plugins.push("expo-sharing");
 
-  const googleSignInPlugin = iosUrlScheme
-    ? [
-        "react-native-nitro-google-signin",
-        {
-          iosUrlScheme,
-          ...(googleServicesFile
-            ? { androidGoogleServicesFile: googleServicesFile }
-            : {}),
-        },
-      ]
-    : [
-        "react-native-nitro-google-signin",
-        ...(googleServicesFile
-          ? [{ androidGoogleServicesFile: googleServicesFile }]
-          : []),
-      ];
+  const googleSignInOptions: {
+    iosUrlScheme?: string;
+    androidGoogleServicesFile?: string;
+  } = {
+    ...(iosUrlScheme ? { iosUrlScheme } : {}),
+    ...(googleServicesFile
+      ? { androidGoogleServicesFile: googleServicesFile }
+      : {}),
+  };
+
+  const googleSignInPlugin: [
+    string,
+    {
+      iosUrlScheme?: string;
+      androidGoogleServicesFile?: string;
+    },
+  ] = ["react-native-nitro-google-signin", googleSignInOptions];
 
   plugins.push(googleSignInPlugin);
 
