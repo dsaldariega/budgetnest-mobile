@@ -1,5 +1,5 @@
 import { ScrollView, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
-import Animated, { cubicBezier, useReducedMotion } from "react-native-reanimated";
+import Animated, { useReducedMotion } from "react-native-reanimated";
 import { useAppTheme } from "@/theme/use-app-theme";
 import { controlSize, motion, radius, spacing } from "@/theme/tokens";
 
@@ -32,13 +32,13 @@ export function ChipGroup({
           borderColor: active ? palette.primary : palette.border,
           transitionProperty: "backgroundColor, borderColor",
           transitionDuration: reducedMotion ? "0ms" : `${motion.state}ms`,
-          transitionTimingFunction: cubicBezier(0.23, 1, 0.32, 1),
+          transitionTimingFunction: "cubic-bezier(0.23, 1, 0.32, 1)",
         }]}>
           <Animated.Text style={[styles.label, {
             color: active ? palette.primaryText : palette.text,
             transitionProperty: "color",
             transitionDuration: reducedMotion ? "0ms" : `${motion.state}ms`,
-            transitionTimingFunction: cubicBezier(0.23, 1, 0.32, 1),
+            transitionTimingFunction: "cubic-bezier(0.23, 1, 0.32, 1)",
           }]}>{option.label}</Animated.Text>
         </Animated.View>
       </Pressable>
