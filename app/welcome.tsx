@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useGoogleAuth } from "@/context/google-auth-context";
+import { hasInternetConnection } from "@/services/google/google-connectivity";
 import { BudgetNestBrand } from "@/components/ui/budgetnest-brand";
 import { useAppTheme } from "@/theme/use-app-theme";
 
@@ -50,6 +51,10 @@ export default function WelcomeScreen() {
 
   const connectGoogle = async () => {
     setConnectError("");
+    if (!(await hasInternetConnection())) {
+      setConnectError("Connect to the internet to connect with Google.");
+      return;
+    }
     try {
       await signIn();
       router.replace("/(tabs)");
@@ -110,7 +115,7 @@ export default function WelcomeScreen() {
                     <ActivityIndicator color="#4285F4" />
                   ) : (
                     <Image
-                      source={{ uri: "https://developers.google.com/static/identity/images/g-logo.png" }}
+                      source={require("@/assets/google-g-logo.png")}
                       style={styles.googleLogo}
                       accessibilityLabel="Google logo"
                     />

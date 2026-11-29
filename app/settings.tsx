@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { createBackupRepository } from "@/services/backup/backup-repository";
 import { parseBackup } from "@/services/backup/backup-format";
 import { useGoogleAuth } from "@/context/google-auth-context";
+import { hasInternetConnection } from "@/services/google/google-connectivity";
 import { createSettingsRepository, DEFAULT_CURRENCY_CODE, SUPPORTED_DEFAULT_CURRENCIES, type DefaultCurrencyCode } from "@/database/repositories/settings-repository";
 import type { ThemePreference } from "@/database/repositories/settings-repository";
 import { TransactionDataTools } from "@/components/settings/transaction-data-tools";
@@ -234,11 +235,11 @@ export default function SettingsScreen() {
           {!user ? (
             <Pressable
               disabled={authLoading || signingIn}
-              onPress={() => { setError(""); void signIn().catch(e => setError(e instanceof Error ? e.message : "Unable to connect with Google.")); }}
+              onPress={() => {\n                setError("");\n                void hasInternetConnection().then(online => {\n                  if (!online) {\n                    setError("Connect to the internet to connect with Google.");\n                    return;\n                  }\n                  return signIn().catch(e => setError(e instanceof Error ? e.message : "Unable to connect with Google."));\n                });\n              }}
               style={[styles.googleConnectButton, { opacity: authLoading || signingIn ? 0.6 : 1 }]}
             >
               <Image
-                source={{ uri: "https://developers.google.com/static/identity/images/g-logo.png" }}
+                source={require("@/assets/google-g-logo.png")}
                 style={styles.googleLogo}
                 accessibilityLabel="Google logo"
               />
