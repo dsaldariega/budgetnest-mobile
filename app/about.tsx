@@ -122,7 +122,7 @@ export default function AboutScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { padding: spacing.page, paddingBottom: spacing.screenBottom, gap: spacing.lg },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 4 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: spacing.lg },
   eyebrow: { fontSize: 10, fontWeight: "900", letterSpacing: 1 },
   title: { fontSize: typography.screenTitle, fontWeight: "900", marginTop: 2, flexShrink: 1 },
   hero: { borderRadius: radius.xl, padding: spacing.xl, gap: spacing.md, marginBottom: spacing.xs + 2 },

@@ -232,7 +232,7 @@ export default function DashboardScreen() {
 const s = StyleSheet.create({
   safe: { flex: 1 },
   content: { paddingHorizontal: spacing.page, paddingTop: spacing.screenTop, paddingBottom: spacing.screenBottom, gap: spacing.md },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 2 },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.sm },
   brand: { fontSize: 11, fontWeight: "800", letterSpacing: 1.2 },
   greeting: { fontSize: typography.screenTitle, fontWeight: "800", letterSpacing: -0.7, marginTop: 3 },
   headerAction: { width: 44, height: 44, borderWidth: 1, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },

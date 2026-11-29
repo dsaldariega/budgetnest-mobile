@@ -68,7 +68,7 @@ export default function RecurringScreen(){
  </SafeAreaView>;
 }
 const s=StyleSheet.create({
- safe:{flex:1},page: { flex: 1, paddingHorizontal: spacing.page, paddingTop: spacing.screenTop },header:{flexDirection:"row",alignItems:"center",gap:12,marginBottom:4},
+ safe:{flex:1},page: { flex: 1, paddingHorizontal: spacing.page, paddingTop: spacing.screenTop },header:{flexDirection:"row",alignItems:"center",gap:12,marginBottom:spacing.lg},
  back:{width:44,height:44,borderRadius: radius.md,borderWidth:1,alignItems:"center",justifyContent:"center"},eyebrow:{fontSize:10,fontWeight:"800",letterSpacing:1},title: {fontSize: typography.screenTitle,fontWeight:"800",marginTop:2,flexShrink:1},
  add:{flexDirection:"row",alignItems:"center",gap:4,paddingHorizontal:14,paddingVertical:10,borderRadius:12},addText:{color:"#fff",fontWeight:"700"},
  info:{borderWidth:1,borderRadius:15,padding:13,flexDirection:"row",alignItems:"center",gap:10,marginBottom:10},infoText:{flex:1,fontSize:11,lineHeight:17},

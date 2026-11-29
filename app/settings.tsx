@@ -469,7 +469,7 @@ const styles = StyleSheet.create({
   pageHeader: { flexDirection: "row", alignItems: "center", gap: 12 },
   eyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 1.1 },
   title: { fontSize: typography.screenTitle, fontWeight: "800", marginTop: 1, flexShrink: 1 },
-  subtitle: { fontSize: 14, lineHeight: 21, marginTop: -8, marginBottom: 4 },
+  subtitle: { fontSize: 14, lineHeight: 21, marginTop: 0, marginBottom: spacing.sm },
   card: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg },
   cardTitle: { fontSize: 17, fontWeight: "800" },
   sectionLabel: { fontSize: 10, fontWeight: "900", letterSpacing: 0.8 },

@@ -94,7 +94,7 @@ export default function PrivacyScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { paddingHorizontal: spacing.page, paddingTop: spacing.screenTop, paddingBottom: spacing.screenBottom, gap: spacing.lg },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 4 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: spacing.lg },
   eyebrow: { fontSize: 10, fontWeight: "900", letterSpacing: 1 },
   title: { fontSize: typography.screenTitle, fontWeight: "900", marginTop: 2, flexShrink: 1 },
   importantCard: { borderWidth: 1, borderRadius: 15, padding: 15, gap: 9 },
