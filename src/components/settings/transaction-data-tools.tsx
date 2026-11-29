@@ -28,6 +28,7 @@ import { colors } from "@/theme/colors";
 import { todayLocalDate } from "@/domain/dates";
 import { DateField } from "@/components/ui/date-field";
 import { useToast } from "@/context/toast-context";
+import { spacing } from "@/theme/tokens";
 
 const todayLocal = todayLocalDate;
 
@@ -303,7 +304,7 @@ export function TransactionDataTools({ onImported }: { onImported?: () => void }
               <Text style={[styles.fieldCaption, { color: palette.textMuted }]}>Descriptions are included. Transfers are excluded.</Text>
             </View>
 
-            <Pressable disabled={busy || dateInvalid || filteredRows.length === 0} onPress={() => void exportCsv()} style={[styles.primaryButton, { backgroundColor: palette.primary, opacity: busy || dateInvalid || filteredRows.length === 0 ? 0.5 : 1 }]}>
+            <Pressable disabled={busy || dateInvalid || filteredRows.length === 0} onPress={() => void exportCsv()} style={[styles.primaryButton, styles.exportShareButton, { backgroundColor: palette.primary, opacity: busy || dateInvalid || filteredRows.length === 0 ? 0.5 : 1 }]}>
               <MaterialCommunityIcons name="share-outline" size={18} color={palette.onPrimary} />
               <Text style={[styles.primaryText, { color: palette.onPrimary }]}>{busy ? "Preparing…" : "Share CSV file"}</Text>
             </Pressable>
@@ -322,6 +323,7 @@ const styles = StyleSheet.create({
   description: { fontSize: 12, lineHeight: 18, marginTop: 5 },
   toolRow: { flexDirection: "row", gap: 9, marginTop: 17 },
   primaryButton: { flex: 1, minHeight: 46, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 7, paddingHorizontal: 12, borderRadius: 12 },
+  exportShareButton: { marginTop: spacing.lg },
   primaryText: { color: "#fff", fontSize: 12, fontWeight: "800" },
   secondaryButton: { flex: 1, minHeight: 46, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 7, paddingHorizontal: 12, borderWidth: 1, borderRadius: 12 },
   secondaryText: { fontSize: 12, fontWeight: "800" },
