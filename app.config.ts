@@ -29,7 +29,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
   ] = ["react-native-nitro-google-signin", googleSignInOptions];
 
-  plugins.push(googleSignInPlugin);
+  if (iosUrlScheme || googleServicesFile) {
+    plugins.push(googleSignInPlugin);
+  }
 
   return {
     ...config,
