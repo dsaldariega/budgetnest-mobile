@@ -269,7 +269,7 @@ export default function AccountsScreen() {
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.eyebrow, { color: palette.primaryText }]}>YOUR MONEY</Text>
-            <Text style={[styles.title, { color: palette.text }]}>Accounts</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: palette.text }]}>Accounts</Text>
           </View>
           {activeRows.length > 0 ? (
             <Pressable onPress={() => void openCreate()} style={[styles.addButton, { backgroundColor: palette.primary }]}>
@@ -478,7 +478,7 @@ const styles = StyleSheet.create({
   widePage: { width: "100%", maxWidth: 1120, alignSelf: "center" },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   eyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 1 },
-  title: { fontSize: typography.screenTitle, fontWeight: "800", marginTop: 2 },
+  title: { fontSize: typography.screenTitle, fontWeight: "800", marginTop: 2, flexShrink: 1 },
   addButton: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 14, paddingVertical: 11, borderRadius: 12 },
   addButtonText: { color: "#fff", fontSize: 12, fontWeight: "800" },
   subtitle: { fontSize: 13, lineHeight: 20, marginTop: 8, marginBottom: 17 },

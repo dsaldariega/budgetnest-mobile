@@ -52,7 +52,7 @@ export default function AboutScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <ScreenBackButton backgroundColor={palette.surface} borderColor={palette.border} color={palette.text} />
-          <View style={{ flex: 1 }}><Text style={[styles.title, { color: palette.text }]}>About & Help</Text></View>
+          <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: palette.text }]}>About & Help</Text></View>
         </View>
 
         <View style={[styles.hero, { backgroundColor: palette.primaryDark }]}>
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 38, gap: 12 },
   header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 4 },
   eyebrow: { fontSize: 10, fontWeight: "900", letterSpacing: 1 },
-  title: { fontSize: typography.screenTitle, fontWeight: "900", marginTop: 2 },
+  title: { fontSize: typography.screenTitle, fontWeight: "900", marginTop: 2, flexShrink: 1 },
   hero: { borderRadius: 20, padding: 20, gap: 12, marginBottom: 6 },
   heroTitle: { color: "#fff", fontSize: 25, lineHeight: 31, fontWeight: "900", letterSpacing: -0.6 },
   heroText: { color: "rgba(255,255,255,0.88)", fontSize: 12, lineHeight: 19 },

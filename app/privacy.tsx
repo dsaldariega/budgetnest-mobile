@@ -61,7 +61,7 @@ export default function PrivacyScreen() {
           <ScreenBackButton backgroundColor={palette.surface} borderColor={palette.border} color={palette.text} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.eyebrow, { color: palette.primary }]}>YOUR DATA</Text>
-            <Text style={[styles.title, { color: palette.text }]}>Privacy policy</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: palette.text }]}>Privacy policy</Text>
           </View>
         </View>
 
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 38, gap: 12 },
   header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 4 },
   eyebrow: { fontSize: 10, fontWeight: "900", letterSpacing: 1 },
-  title: { fontSize: typography.screenTitle, fontWeight: "900", marginTop: 2 },
+  title: { fontSize: typography.screenTitle, fontWeight: "900", marginTop: 2, flexShrink: 1 },
   importantCard: { borderWidth: 1, borderRadius: 15, padding: 15, gap: 9 },
   importantHeader: { flexDirection: "row", alignItems: "center", gap: 9 },
   importantTitle: { fontSize: 14, fontWeight: "900" },

@@ -106,7 +106,7 @@ export default function ActivityLogScreen() {
           <ScreenBackButton backgroundColor={palette.surface} borderColor={palette.border} color={palette.text} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.eyebrow, { color: palette.primaryText }]}>YOUR HISTORY</Text>
-            <Text style={[styles.title, { color: palette.text }]}>Activity Log</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: palette.text }]}>Activity Log</Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Refresh activity" onPress={() => void load()} disabled={loading} style={styles.refresh}>
             <MaterialCommunityIcons name="refresh" size={21} color={palette.primary} />
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, paddingHorizontal: 20, paddingTop: 18 },
   header: { flexDirection: "row", alignItems: "center", gap: 11 },
   eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1 },
-  title: { fontSize: typography.screenTitle, fontWeight: "900", marginTop: 2 },
+  title: { fontSize: typography.screenTitle, fontWeight: "900", marginTop: 2, flexShrink: 1 },
   refresh: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   subtitle: { fontSize: 12, lineHeight: 18, marginTop: 10, marginBottom: 16 },
   summaryRow: { flexDirection: "row", gap: 9, marginBottom: 14 },

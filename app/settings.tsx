@@ -157,7 +157,7 @@ export default function SettingsScreen() {
           <ScreenBackButton backgroundColor={palette.surface} borderColor={palette.border} color={palette.text} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.eyebrow, { color: palette.primary }]}>PREFERENCES</Text>
-            <Text style={[styles.title, { color: palette.text }]}>Settings</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: palette.text }]}>Settings</Text>
           </View>
         </View>
         <Text style={[styles.subtitle, { color: palette.textMuted }]}>
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 40, gap: 14 },
   pageHeader: { flexDirection: "row", alignItems: "center", gap: 12 },
   eyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 1.1 },
-  title: { fontSize: 29, fontWeight: "800", marginTop: 1 },
+  title: { fontSize: 29, fontWeight: "800", marginTop: 1, flexShrink: 1 },
   subtitle: { fontSize: 14, lineHeight: 21, marginTop: -8, marginBottom: 4 },
   card: { borderWidth: 1, borderRadius: 18, padding: 18 },
   cardTitle: { fontSize: 17, fontWeight: "800" },

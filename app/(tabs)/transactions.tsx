@@ -203,7 +203,7 @@ export default function TransactionsScreen() {
     <SafeAreaView style={[s.safe, { backgroundColor: p.background }]} edges={["top", "left", "right"]}>
       <View style={s.page}>
         <View style={s.header}>
-          <View><Text style={{ color: p.primary, fontSize: 11, fontWeight: "800", letterSpacing: 1 }}>FINANCIAL HISTORY</Text><Text style={[s.title, { color: p.text }]}>Activity</Text></View>
+          <View style={{ flex: 1, minWidth: 0 }}><Text style={{ color: p.primary, fontSize: 11, fontWeight: "800", letterSpacing: 1 }}>FINANCIAL HISTORY</Text><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.title, { color: p.text }]}>Activity</Text></View>
           <Pressable onPress={() => void openNew()} style={[s.add, { backgroundColor: p.primary }]}><MaterialCommunityIcons name="plus" size={18} color={p.onPrimary} /><Text style={[s.addText, { color: p.onPrimary }]}>Add</Text></Pressable>
         </View>
         <Text style={[s.sub, { color: p.textMuted }]}>Create and manage transactions, while keeping loans, subscriptions, and savings activity in the same history.</Text>
@@ -308,7 +308,7 @@ function DetailRow({ label, value, color, muted }: { label: string; value: strin
 }
 const s = StyleSheet.create({
   safe:{flex:1},page:{flex:1,paddingHorizontal:20,paddingTop:18},header:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12},
-  title:{fontSize: typography.screenTitle,fontWeight:"800",marginTop:2},add:{flexDirection:"row",alignItems:"center",gap:5,paddingHorizontal:15,paddingVertical:11,borderRadius:12},addText:{color:"#fff",fontWeight:"700"},
+  title:{fontSize: typography.screenTitle,fontWeight:"800",marginTop:2,flexShrink:1},add:{flexDirection:"row",alignItems:"center",gap:5,paddingHorizontal:15,paddingVertical:11,borderRadius:12},addText:{color:"#fff",fontWeight:"700"},
   sub:{fontSize:14,lineHeight:21,marginTop:8,marginBottom:15},filtersToggle:{minHeight:44,borderWidth:1,borderRadius:13,paddingHorizontal:12,flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginTop:2,marginBottom:8},filtersToggleLabel:{flexDirection:"row",alignItems:"center",gap:7},filterBadge:{borderRadius:10,paddingHorizontal:7,paddingVertical:3},filterBadgeText:{color:"#fff",fontSize:9,fontWeight:"800"},filters:{flexDirection:"row",flexWrap:"wrap",gap:6,paddingBottom:8},filter:{borderWidth:1,borderRadius:16,paddingHorizontal:10,paddingVertical:7},
   searchBox:{minHeight:46,borderWidth:1,borderRadius:13,flexDirection:"row",alignItems:"center",paddingHorizontal:13},searchInput:{flex:1,paddingVertical:10,fontSize:13},
   dateRow:{flexDirection:"row",gap:8}, compactRow:{flexDirection:"row",gap:8,alignItems:"flex-start"}, quickAmounts:{flexDirection:"row",gap:8,marginTop:8}, quickChip:{borderWidth:1,borderRadius:18,paddingHorizontal:14,paddingVertical:9}, categoryScroll:{gap:8,paddingVertical:2}, categoryChip:{borderWidth:1,borderRadius:18,paddingHorizontal:13,paddingVertical:9,maxWidth:130}, noteToggle:{flexDirection:"row",alignItems:"center",gap:7,marginTop:15,paddingVertical:4},filterInput:{flex:1,borderWidth:1,borderRadius:12,paddingHorizontal:12,paddingVertical:10,fontSize:11,marginTop:8},
