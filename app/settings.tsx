@@ -482,5 +482,6 @@ const styles = StyleSheet.create({
   errorCard: { borderRadius: 14, padding: 14, marginTop: 12 },
   errorTitle: { fontSize: 13, fontWeight: "800" },
   errorText: { fontSize: 12, lineHeight: 18, marginTop: 4 },
+  confirmText: { fontSize: 13, lineHeight: 20, marginTop: 2 },
   dismissError: { marginTop: 8, alignSelf: "flex-start" },
 });
