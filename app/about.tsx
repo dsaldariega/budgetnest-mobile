@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { ScreenBackButton } from "@/components/ui/screen-back-button";
+import { typography } from "@/theme/tokens";
 
 const FEATURES = [
   { icon: "wallet-outline", title: "Accounts and transactions", detail: "Track accounts, income, expenses, and transfers in one place." },
