@@ -37,15 +37,15 @@ function RootNavigator() {
         <Stack.Screen name="welcome" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="budgets" options={pushScreenOptions} />
-        <Stack.Screen name="goals" options={slideScreenOptions} />
-        <Stack.Screen name="loans" options={slideScreenOptions} />
-        <Stack.Screen name="subscriptions" options={slideScreenOptions} />
-        <Stack.Screen name="settings" options={slideScreenOptions} />
-        <Stack.Screen name="recurring" options={slideScreenOptions} />
-        <Stack.Screen name="reports" options={slideScreenOptions} />
-        <Stack.Screen name="activity-log" options={slideScreenOptions} />
-        <Stack.Screen name="about" options={slideScreenOptions} />
-        <Stack.Screen name="privacy" options={slideScreenOptions} />
+        <Stack.Screen name="goals" options={pushScreenOptions} />
+        <Stack.Screen name="loans" options={pushScreenOptions} />
+        <Stack.Screen name="subscriptions" options={pushScreenOptions} />
+        <Stack.Screen name="settings" options={pushScreenOptions} />
+        <Stack.Screen name="recurring" options={pushScreenOptions} />
+        <Stack.Screen name="reports" options={pushScreenOptions} />
+        <Stack.Screen name="activity-log" options={pushScreenOptions} />
+        <Stack.Screen name="about" options={pushScreenOptions} />
+        <Stack.Screen name="privacy" options={pushScreenOptions} />
       </Stack>
     </>
   );
