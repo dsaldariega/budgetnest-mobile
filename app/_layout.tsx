@@ -7,6 +7,7 @@ import { DatabaseProvider } from "@/database/provider";
 import { GoogleAuthProvider } from "@/context/google-auth-context";
 import { ThemePreferenceProvider } from "@/context/theme-context";
 import { useAppTheme } from "@/theme/use-app-theme";
+import { ToastProvider } from "@/context/toast-context";
 
 const slideScreenOptions = {
   presentation: "card" as const,
@@ -52,7 +53,9 @@ export default function RootLayout() {
     <DatabaseProvider>
       <ThemePreferenceProvider>
         <GoogleAuthProvider>
-          <RootNavigator />
+          <ToastProvider>
+            <RootNavigator />
+          </ToastProvider>
         </GoogleAuthProvider>
       </ThemePreferenceProvider>
     </DatabaseProvider>

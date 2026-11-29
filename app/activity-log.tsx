@@ -1,5 +1,5 @@
 import { useAppTheme } from "@/theme/use-app-theme";
-import { typography, radius } from "@/theme/tokens";
+import { typography, radius, spacing } from "@/theme/tokens";
 import { useCallback, useMemo, useState } from "react";
 import {
   Pressable,
@@ -207,14 +207,14 @@ const styles = StyleSheet.create({
   summaryCard: { flex: 1, borderWidth: 1, borderRadius: radius.md, padding: 12, gap: 5 },
   summaryLabel: { fontSize: 9, fontWeight: "800", letterSpacing: 0.5 },
   summaryValue: { fontSize: 23, fontWeight: "900" },
-  searchBox: { minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 9, marginBottom: 4 },
+  searchBox: { minHeight: 44, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.md },
   searchInput: { flex: 1, paddingVertical: 9, fontSize: 13 },
-  filterLabel: { fontSize: 9, fontWeight: "900", letterSpacing: 0.8, marginTop: 16, marginBottom: 8 },
+  filterLabel: { fontSize: 9, fontWeight: "900", letterSpacing: 0.8, marginTop: spacing.lg, marginBottom: spacing.sm },
   filterScroll: { flexGrow: 0 },
-  filterRow: { flexDirection: "row", gap: 7, paddingRight: 18 },
-  dateFilterRow: { flexDirection: "row", gap: 7, marginBottom: 4 },
+  filterRow: { flexDirection: "row", gap: spacing.sm, paddingRight: spacing.lg },
+  dateFilterRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md },
   chip: { height: 40, borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  list: { gap: 10, paddingTop: 16, paddingBottom: 30 },
+  list: { gap: spacing.sm + 2, paddingTop: spacing.lg, paddingBottom: spacing["3xl"] },
   activityCard: { borderWidth: 1, borderRadius: radius.md, padding: 12, flexDirection: "row", alignItems: "flex-start", gap: 11 },
   activityIcon: { width: 39, height: 39, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   activityCopy: { flex: 1, gap: 4 },

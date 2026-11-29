@@ -13,6 +13,7 @@ import { colors } from "@/theme/colors";
 import { SelectField } from "@/components/ui/select-field";
 import { DateField } from "@/components/ui/date-field";
 import { ScreenBackButton } from "@/components/ui/screen-back-button";
+import { useToast } from "@/context/toast-context";
 
 const makeId = (p: string) => p + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
 const today = todayLocalDate;
@@ -20,6 +21,7 @@ const fmt = (n: number, c: string) => new Intl.NumberFormat("en-PH", { style: "c
 
 export default function GoalsScreen() {
   const db = useSQLiteContext(); const { isDark: dark, palette: p } = useAppTheme();
+  const { showToast } = useToast();
   const [items, setItems] = useState<SavingsGoalListItem[]>([]); const [accounts, setAccounts] = useState<AccountWithBalance[]>([]);
   const [open, setOpen] = useState(false); const [editingGoal, setEditingGoal] = useState<SavingsGoalListItem | null>(null); const [contributeGoal, setContributeGoal] = useState<SavingsGoalListItem | null>(null);
   const [name, setName] = useState(""); const [target, setTarget] = useState(""); const [targetDate, setTargetDate] = useState(""); const [accountId, setAccountId] = useState("");
@@ -46,7 +48,8 @@ export default function GoalsScreen() {
         await repository.create({ id: makeId("goal"), name, targetAmountMinor: toMinorUnits(Number(target)), targetDate: targetDate || null, accountId });
       }
       setOpen(false); reset(); await load();
-    } catch (e) { setError(e instanceof Error ? e.message : "Unable to save goal."); } finally { setSaving(false); }
+      showToast(editingGoal ? "Goal updated successfully." : "Goal added successfully.", "success");
+    } catch (e) { const message = e instanceof Error ? e.message : "Unable to save goal."; setError(message); showToast(message, "error"); } finally { setSaving(false); }
   };
   const addContribution = async () => {
     setError("");
@@ -55,7 +58,8 @@ export default function GoalsScreen() {
       setSaving(true);
       await createGoalRepository(db).addContribution({ id: makeId("contribution"), goalId: contributeGoal!.id, amountMinor: toMinorUnits(Number(contribution)), contributedAt: today(), note: contributionNote.trim() || null });
       setContributeGoal(null); setContribution(""); setContributionNote(""); await load();
-    } catch (e) { setError(e instanceof Error ? e.message : "Unable to add contribution."); } finally { setSaving(false); }
+      showToast("Contribution added successfully.", "success");
+    } catch (e) { const message = e instanceof Error ? e.message : "Unable to add contribution."; setError(message); showToast(message, "error"); } finally { setSaving(false); }
   };
   const remove = async (item: SavingsGoalListItem) => {
     try {
@@ -66,17 +70,19 @@ export default function GoalsScreen() {
         [
           { text: "Cancel", style: "cancel" },
           { text: "Delete goal", style: "destructive", onPress: async () => {
-            try { await createGoalRepository(db).delete(item.id); await load(); }
-            catch (e) { Alert.alert("Unable to delete goal", e instanceof Error ? e.message : "Please try again."); }
+            try { await createGoalRepository(db).delete(item.id); await load(); showToast("Goal deleted successfully.", "success"); }
+            catch (e) { const message = e instanceof Error ? e.message : "Please try again."; Alert.alert("Unable to delete goal", message); showToast(message, "error"); }
           } },
         ],
       );
     } catch (e) {
-      Alert.alert("Unable to check goal history", e instanceof Error ? e.message : "Please try again.");
+      const message = e instanceof Error ? e.message : "Please try again.";
+      Alert.alert("Unable to check goal history", message);
+      showToast(message, "error");
     }
   };
   const archive = (item: SavingsGoalListItem) => Alert.alert("Archive goal?", "“" + item.name + "” will be hidden from active goals. Its contribution history will be kept.", [
-    { text: "Cancel", style: "cancel" }, { text: "Archive", style: "destructive", onPress: async () => { try { await createGoalRepository(db).archive(item.id); await load(); } catch (e) { Alert.alert("Unable to archive", e instanceof Error ? e.message : "Please try again."); } } },
+    { text: "Cancel", style: "cancel" }, { text: "Archive", style: "destructive", onPress: async () => { try { await createGoalRepository(db).archive(item.id); await load(); showToast("Goal archived successfully.", "success"); } catch (e) { const message = e instanceof Error ? e.message : "Please try again."; Alert.alert("Unable to archive", message); showToast(message, "error"); } } },
   ]);
   return <SafeAreaView style={[s.safe, { backgroundColor: p.background }]} edges={["top", "left", "right"]}>
     <View style={s.page}>

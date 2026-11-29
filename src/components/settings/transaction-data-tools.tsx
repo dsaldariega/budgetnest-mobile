@@ -27,6 +27,7 @@ import {
 import { colors } from "@/theme/colors";
 import { todayLocalDate } from "@/domain/dates";
 import { DateField } from "@/components/ui/date-field";
+import { useToast } from "@/context/toast-context";
 
 const todayLocal = todayLocalDate;
 
@@ -60,6 +61,7 @@ async function shareCsvFile(filename: string, content: string): Promise<void> {
 export function TransactionDataTools({ onImported }: { onImported?: () => void }) {
   const db = useSQLiteContext();
   const { isDark: dark, palette } = useAppTheme();
+  const { showToast } = useToast();
   const repository = createTransactionCsvRepository(db);
 
   const [exportOpen, setExportOpen] = useState(false);
@@ -106,6 +108,7 @@ export function TransactionDataTools({ onImported }: { onImported?: () => void }
       setExportRows(await repository.listForExport());
       setCategory("all");
       setExportOpen(true);
+      showToast("Transaction export is ready.", "success");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to prepare transaction export.");
     } finally {
@@ -122,8 +125,11 @@ export function TransactionDataTools({ onImported }: { onImported?: () => void }
       await shareCsvFile(filename, makeTransactionCsv(filteredRows));
       setExportOpen(false);
       setNotice("Your filtered transaction CSV is ready to share or save.");
+      showToast("CSV exported successfully.", "success");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to export transactions.");
+      const message = e instanceof Error ? e.message : "Unable to export transactions.";
+      setError(message);
+      showToast(message, "error");
     } finally {
       setBusy(false);
     }
@@ -158,9 +164,12 @@ export function TransactionDataTools({ onImported }: { onImported?: () => void }
         "Imported " + result.imported + " transaction(s); skipped " +
         result.skippedDuplicates + " duplicate(s).",
       );
+      showToast("CSV imported successfully.", "success");
       onImported?.();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to import this CSV file.");
+      const message = e instanceof Error ? e.message : "Unable to import this CSV file.";
+      setError(message);
+      showToast(message, "error");
     } finally {
       setBusy(false);
     }
@@ -173,8 +182,11 @@ export function TransactionDataTools({ onImported }: { onImported?: () => void }
         "budgetnest-transaction-import-template.csv",
         "\uFEFFaccount_name,currency,transaction_type,amount,category,description,transaction_date\r\n",
       );
+      showToast("CSV template shared successfully.", "success");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to prepare the CSV template.");
+      const message = e instanceof Error ? e.message : "Unable to prepare the CSV template.";
+      setError(message);
+      showToast(message, "error");
     }
   };
 

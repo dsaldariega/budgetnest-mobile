@@ -17,6 +17,7 @@ import { BudgetNestBrand } from "@/components/ui/budgetnest-brand";
 import { SelectField } from "@/components/ui/select-field";
 import { useAppTheme } from "@/theme/use-app-theme";
 import { typography } from "@/theme/tokens";
+import { useToast } from "@/context/toast-context";
 
 const formatCount = (value: number) => new Intl.NumberFormat("en-PH").format(value);
 
@@ -24,6 +25,7 @@ export default function SettingsScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
   const { preference, mode, isDark: dark, setPreference, palette } = useAppTheme();
+  const { showToast } = useToast();
   const { user, loading: authLoading, signingIn, signIn, signOut } = useGoogleAuth();
 
   const [busy, setBusy] = useState(false);
@@ -90,9 +92,11 @@ export default function SettingsScreen() {
       const json = await createBackupRepository(db, Constants.expoConfig?.version ?? "unknown").exportJson();
       const { uploadBackupToGoogleDrive } = await import("@/services/google/google-drive-service");
       await uploadBackupToGoogleDrive(json);
-      Alert.alert("Backup complete", "Your BudgetNest backup was saved to your Google Drive app data.");
+      showToast("Backup completed successfully.", "success");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to save the backup to Google Drive.");
+      const message = e instanceof Error ? e.message : "Unable to save the backup to Google Drive.";
+      setError(message);
+      showToast(message, "error");
     } finally {
       setBusy(false);
     }
@@ -136,11 +140,14 @@ export default function SettingsScreen() {
       setRestoreAppVersion("");
       setRestoreRecordCount(0);
       await loadSettings();
+      showToast("Restore completed successfully.", "success");
       Alert.alert("Restore complete", "Your local BudgetNest data has been replaced with the selected Google backup.", [
         { text: "Continue", onPress: () => router.replace("/") },
       ]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to restore the Google backup.");
+      const message = e instanceof Error ? e.message : "Unable to restore the Google backup.";
+      setError(message);
+      showToast(message, "error");
     } finally {
       setBusy(false);
     }

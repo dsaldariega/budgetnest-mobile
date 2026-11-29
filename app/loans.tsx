@@ -11,6 +11,7 @@ import { toMinorUnits } from "@/domain/money";
 import { compareDates, todayLocalDate } from "@/domain/dates";
 import { colors } from "@/theme/colors";
 import { ScreenBackButton } from "@/components/ui/screen-back-button";
+import { useToast } from "@/context/toast-context";
 import { SelectField } from "@/components/ui/select-field";
 import { DateField } from "@/components/ui/date-field";
 
@@ -29,6 +30,7 @@ function termMonths(start: string, end: string) {
 export default function LoansScreen() {
   const db = useSQLiteContext();
   const { isDark: dark, palette: p } = useAppTheme();
+  const { showToast } = useToast();
   const [loans, setLoans] = useState<LoanListItem[]>([]);
   const [accounts, setAccounts] = useState<AccountWithBalance[]>([]);
   const [selected, setSelected] = useState<LoanListItem | null>(null);
@@ -97,7 +99,8 @@ export default function LoansScreen() {
       if (editing) await createLoanRepository(db).update(payload);
       else await createLoanRepository(db).create(payload);
       setFormOpen(false); resetForm(); await load();
-    } catch (e) { setError(e instanceof Error ? e.message : "Unable to save loan."); } finally { setSaving(false); }
+      showToast(editing ? "Loan updated successfully." : "Loan added successfully.", "success");
+    } catch (e) { const message = e instanceof Error ? e.message : "Unable to save loan."; setError(message); showToast(message, "error"); } finally { setSaving(false); }
   };
 
   const savePayment = async () => {
@@ -109,21 +112,22 @@ export default function LoansScreen() {
       setSaving(true);
       await createLoanRepository(db).recordPayment({ id: makeId("payment"), loanId: selected.id, amountMinor: toMinorUnits(Number(paymentAmount)), paymentDate, notes: paymentNote });
       setPaymentOpen(false); setPaymentAmount(""); setPaymentNote(""); await load();
-    } catch (e) { setError(e instanceof Error ? e.message : "Unable to record payment."); } finally { setSaving(false); }
+      showToast("Loan payment recorded successfully.", "success");
+    } catch (e) { const message = e instanceof Error ? e.message : "Unable to record payment."; setError(message); showToast(message, "error"); } finally { setSaving(false); }
   };
 
   const deleteLoan = (loan: LoanListItem) => Alert.alert(
     "Delete loan and payment history?",
     "The loan and its payment history will be permanently deleted. This cannot be undone.",
     [{ text: "Cancel", style: "cancel" }, { text: "Delete loan", style: "destructive", onPress: async () => {
-      try { await createLoanRepository(db).delete(loan.id); setSelected(null); setPayments([]); await load(); }
-      catch (e) { Alert.alert("Unable to delete loan", e instanceof Error ? e.message : "Please try again."); }
+      try { await createLoanRepository(db).delete(loan.id); setSelected(null); setPayments([]); await load(); showToast("Loan deleted successfully.", "success"); }
+      catch (e) { const message = e instanceof Error ? e.message : "Please try again."; Alert.alert("Unable to delete loan", message); showToast(message, "error"); }
     }}],
   );
 
   const togglePause = async (loan: LoanListItem) => {
-    try { if (loan.status === "active") await createLoanRepository(db).pause(loan.id); else if (loan.status === "paused") await createLoanRepository(db).resume(loan.id); await load(); }
-    catch (e) { Alert.alert("Unable to update loan", e instanceof Error ? e.message : "Please try again."); }
+    try { if (loan.status === "active") await createLoanRepository(db).pause(loan.id); else if (loan.status === "paused") await createLoanRepository(db).resume(loan.id); await load(); showToast(loan.status === "active" ? "Loan paused successfully." : "Loan resumed successfully.", "success"); }
+    catch (e) { const message = e instanceof Error ? e.message : "Please try again."; Alert.alert("Unable to update loan", message); showToast(message, "error"); }
   };
 
   const accountOptions = (accounts ?? []).map(a => ({ value: a.id, label: a.name, description: a.currencyCode + " · " + fmt(a.balanceMinor, a.currencyCode) }));
@@ -187,8 +191,8 @@ export default function LoansScreen() {
               onPress={() => Alert.alert("Delete payment?", "Later payments will be re-allocated.", [
                 { text: "Cancel", style: "cancel" },
                 { text: "Delete", style: "destructive", onPress: async () => {
-                  try { await createLoanRepository(db).deletePayment(payment.id); await load(); }
-                  catch (e) { Alert.alert("Unable to delete payment", e instanceof Error ? e.message : "Please try again."); }
+                  try { await createLoanRepository(db).deletePayment(payment.id); await load(); showToast("Loan payment deleted successfully.", "success"); }
+                  catch (e) { const message = e instanceof Error ? e.message : "Please try again."; Alert.alert("Unable to delete payment", message); showToast(message, "error"); }
                 } },
               ])}
               style={{ alignSelf: "flex-end", marginTop: 8 }}

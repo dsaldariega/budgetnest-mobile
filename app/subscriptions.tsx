@@ -12,6 +12,7 @@ import { todayLocalDate } from "@/domain/dates";
 import { billingCycleLabel, type BillingCycle } from "@/domain/subscriptions";
 import { colors } from "@/theme/colors";
 import { ScreenBackButton } from "@/components/ui/screen-back-button";
+import { useToast } from "@/context/toast-context";
 import { SelectField } from "@/components/ui/select-field";
 import { DateField } from "@/components/ui/date-field";
 
@@ -22,6 +23,7 @@ const fmt = (n: number, c: string) => new Intl.NumberFormat("en-PH", { style: "c
 export default function SubscriptionsScreen() {
   const db = useSQLiteContext();
   const { isDark: dark, palette: p } = useAppTheme();
+  const { showToast } = useToast();
   const [items, setItems] = useState<SubscriptionListItem[]>([]);
   const [accounts, setAccounts] = useState<AccountWithBalance[]>([]);
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
@@ -89,7 +91,8 @@ export default function SubscriptionsScreen() {
       const payload = { id: editing?.id ?? makeId("subscription"), name, amountMinor: toMinorUnits(Number(amount)), billingCycle: cycle, nextBillingDate, accountId, categoryId };
       if (editing) await createSubscriptionRepository(db).update(payload); else await createSubscriptionRepository(db).create(payload);
       setFormOpen(false); reset(); await load();
-    } catch (e) { setError(e instanceof Error ? e.message : "Unable to save subscription."); } finally { setSaving(false); }
+      showToast(editing ? "Subscription updated successfully." : "Subscription added successfully.", "success");
+    } catch (e) { const message = e instanceof Error ? e.message : "Unable to save subscription."; setError(message); showToast(message, "error"); } finally { setSaving(false); }
   };
 
   const recordPayment = async () => {
@@ -101,20 +104,21 @@ export default function SubscriptionsScreen() {
       setSaving(true);
       await createSubscriptionRepository(db).recordPayment({ id: makeId("subscription-payment"), subscriptionId: selected.id, amountMinor: toMinorUnits(Number(paymentAmount)), notes: paymentNote });
       setPaymentOpen(false); setPaymentAmount(""); setPaymentNote(""); await load();
-    } catch (e) { setError(e instanceof Error ? e.message : "Unable to record payment."); } finally { setSaving(false); }
+      showToast("Subscription payment recorded successfully.", "success");
+    } catch (e) { const message = e instanceof Error ? e.message : "Unable to record payment."; setError(message); showToast(message, "error"); } finally { setSaving(false); }
   };
 
   const toggle = async (item: SubscriptionListItem) => {
-    try { if (item.isActive) await createSubscriptionRepository(db).pause(item.id); else await createSubscriptionRepository(db).resume(item.id); await load(); }
-    catch (e) { Alert.alert("Unable to update subscription", e instanceof Error ? e.message : "Please try again."); }
+    try { if (item.isActive) await createSubscriptionRepository(db).pause(item.id); else await createSubscriptionRepository(db).resume(item.id); await load(); showToast(item.isActive ? "Subscription paused successfully." : "Subscription resumed successfully.", "success"); }
+    catch (e) { const message = e instanceof Error ? e.message : "Please try again."; Alert.alert("Unable to update subscription", message); showToast(message, "error"); }
   };
 
   const remove = (item: SubscriptionListItem) => Alert.alert(
     "Delete subscription and payment history?",
     "The subscription and its billing history will be permanently deleted.",
     [{ text: "Cancel", style: "cancel" }, { text: "Delete subscription", style: "destructive", onPress: async () => {
-      try { await createSubscriptionRepository(db).delete(item.id); setSelected(null); setPayments([]); await load(); }
-      catch (e) { Alert.alert("Unable to delete", e instanceof Error ? e.message : "Please try again."); }
+      try { await createSubscriptionRepository(db).delete(item.id); setSelected(null); setPayments([]); await load(); showToast("Subscription deleted successfully.", "success"); }
+      catch (e) { const message = e instanceof Error ? e.message : "Please try again."; Alert.alert("Unable to delete", message); showToast(message, "error"); }
     }}],
   );
 
@@ -122,8 +126,8 @@ export default function SubscriptionsScreen() {
     "Delete payment?",
     "This payment will be removed from billing history, and the next billing date may roll back.",
     [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => {
-      try { await createSubscriptionRepository(db).deletePayment(payment.id); if (selected) setPayments(await createSubscriptionRepository(db).listPayments(selected.id)); await load(); }
-      catch (e) { Alert.alert("Unable to delete payment", e instanceof Error ? e.message : "Please try again."); }
+      try { await createSubscriptionRepository(db).deletePayment(payment.id); if (selected) setPayments(await createSubscriptionRepository(db).listPayments(selected.id)); await load(); showToast("Subscription payment deleted successfully.", "success"); }
+      catch (e) { const message = e instanceof Error ? e.message : "Please try again."; Alert.alert("Unable to delete payment", message); showToast(message, "error"); }
     }}],
   );
 

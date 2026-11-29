@@ -29,6 +29,7 @@ import { createSettingsRepository } from "@/database/repositories/settings-repos
 import { EmptyState } from "@/components/EmptyState";
 import { Button, ChipGroup, TextField } from "@/components/ui";
 import { spacing, typography } from "@/theme/tokens";
+import { useToast } from "@/context/toast-context";
 
 const TYPES: { value: AccountType; label: string; icon: keyof typeof MaterialCommunityIcons.glyphMap }[] = [
   { value: "cash", label: "Cash", icon: "cash-multiple" },
@@ -67,6 +68,7 @@ const emptyImpact: AccountDeleteImpact = {
 export default function AccountsScreen() {
   const db = useSQLiteContext();
   const { isDark: dark, palette } = useAppTheme();
+  const { showToast } = useToast();
   const { width } = useWindowDimensions();
   const isWideLayout = width >= 720;
 
@@ -179,8 +181,11 @@ export default function AccountsScreen() {
       setEditing(null);
       resetForm();
       await load();
+      showToast(editing ? "Account updated successfully." : "Account added successfully.", "success");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to save account.");
+      const message = e instanceof Error ? e.message : "Unable to save account.";
+      setError(message);
+      showToast(message, "error");
     } finally {
       setSaving(false);
     }
@@ -206,8 +211,11 @@ export default function AccountsScreen() {
       await repository.setArchived(account.id, !account.isArchived);
       setSelected(null);
       await load();
+      showToast(account.isArchived ? "Account restored successfully." : "Account archived successfully.", "success");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to update account status.");
+      const message = e instanceof Error ? e.message : "Unable to update account status.";
+      setError(message);
+      showToast(message, "error");
     } finally {
       setSaving(false);
     }
@@ -240,8 +248,11 @@ export default function AccountsScreen() {
               await repository.delete(account.id);
               setSelected(null);
               await load();
+              showToast("Account deleted successfully.", "success");
             } catch (e) {
-              setError(e instanceof Error ? e.message : "Unable to delete account.");
+              const message = e instanceof Error ? e.message : "Unable to delete account.";
+              setError(message);
+              showToast(message, "error");
             } finally {
               setSaving(false);
             }

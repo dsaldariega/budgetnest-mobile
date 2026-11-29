@@ -17,6 +17,7 @@ import { DateField } from "@/components/ui/date-field";
 import { Button, ChipGroup, TextField } from "@/components/ui";
 import { spacing, typography } from "@/theme/tokens";
 import { colors } from "@/theme/colors";
+import { useToast } from "@/context/toast-context";
 
 const fmt = (n: number, c: string) => new Intl.NumberFormat("en-PH", { style: "currency", currency: c, maximumFractionDigits: 2 }).format(n / 100);
 const makeId = (prefix: string) => prefix + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
@@ -44,6 +45,7 @@ export default function TransactionsScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
   const { isDark: dark, palette: p } = useAppTheme();
+  const { showToast } = useToast();
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [accounts, setAccounts] = useState<AccountWithBalance[]>([]);
   const [selected, setSelected] = useState<HistoryItem | null>(null);
@@ -158,7 +160,8 @@ export default function TransactionsScreen() {
           if (!transaction) throw new Error("This transaction is no longer available.");
           await txRepo.delete(transaction.id);
           await load();
-        } catch (e) { Alert.alert("Unable to delete", e instanceof Error ? e.message : "Please try again."); }
+          showToast(item.kind === "transfer" ? "Transfer deleted successfully." : "Transaction deleted successfully.", "success");
+        } catch (e) { const message = e instanceof Error ? e.message : "Please try again."; Alert.alert("Unable to delete", message); showToast(message, "error"); }
       } }],
     );
   };
@@ -183,8 +186,11 @@ export default function TransactionsScreen() {
         else await txRepo.create({ id: makeId("transaction"), accountId, categoryId, type: formKind, amountMinor, description: name, notes: note, occurredAt });
       }
       setFormOpen(false); resetForm(); await load();
+      showToast(editing ? "Transaction updated successfully." : "Transaction added successfully.", "success");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to save transaction.");
+      const message = e instanceof Error ? e.message : "Unable to save transaction.";
+      setError(message);
+      showToast(message, "error");
     } finally {
       savingRef.current = false;
       setSaving(false);

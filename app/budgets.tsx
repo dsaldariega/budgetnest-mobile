@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { SelectField } from "@/components/ui/select-field";
 import { DateField } from "@/components/ui/date-field";
 import { ScreenBackButton } from "@/components/ui/screen-back-button";
+import { useToast } from "@/context/toast-context";
 
 type Period = "weekly" | "monthly" | "yearly";
 const makeId = () => "budget-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
@@ -23,6 +24,7 @@ const fmt = (n: number, c: string) => new Intl.NumberFormat("en-PH", { style: "c
 
 export default function BudgetsScreen() {
   const db = useSQLiteContext(); const { isDark: dark, palette: p } = useAppTheme();
+  const { showToast } = useToast();
   const [items, setItems] = useState<BudgetListItem[]>([]); const [accounts, setAccounts] = useState<AccountWithBalance[]>([]);
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]); const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<BudgetListItem | null>(null);
@@ -56,11 +58,12 @@ export default function BudgetsScreen() {
       const payload = { id: editing?.id ?? makeId(), name: budgetName, categoryId, accountId, period, startDate, endDate: null, amountMinor: toMinorUnits(Number(amount)) };
       if (editing) await createBudgetRepository(db).update(payload); else await createBudgetRepository(db).create(payload);
       setOpen(false); reset(); await load();
-    } catch (e) { setError(e instanceof Error ? e.message : "Unable to save budget."); } finally { setSaving(false); }
+      showToast(editing ? "Budget updated successfully." : "Budget added successfully.", "success");
+    } catch (e) { const message = e instanceof Error ? e.message : "Unable to save budget."; setError(message); showToast(message, "error"); } finally { setSaving(false); }
   };
 
   const remove = (item: BudgetListItem) => Alert.alert("Delete budget?", "Delete “" + item.name + "” and its spending-limit setup?", [
-    { text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => { try { await createBudgetRepository(db).delete(item.id); await load(); } catch (e) { Alert.alert("Unable to delete", e instanceof Error ? e.message : "Please try again."); } } },
+    { text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: async () => { try { await createBudgetRepository(db).delete(item.id); await load(); showToast("Budget deleted successfully.", "success"); } catch (e) { const message = e instanceof Error ? e.message : "Please try again."; Alert.alert("Unable to delete", message); showToast(message, "error"); } } },
   ]);
 
   const accountOptions = (accounts ?? []).map(a => ({ value: a.id, label: a.name, description: a.currencyCode + " · " + fmt(a.balanceMinor, a.currencyCode) }));
