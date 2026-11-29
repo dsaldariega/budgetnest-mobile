@@ -235,7 +235,16 @@ export default function SettingsScreen() {
           {!user ? (
             <Pressable
               disabled={authLoading || signingIn}
-              onPress={() => {\n                setError("");\n                void hasInternetConnection().then(online => {\n                  if (!online) {\n                    setError("Connect to the internet to connect with Google.");\n                    return;\n                  }\n                  return signIn().catch(e => setError(e instanceof Error ? e.message : "Unable to connect with Google."));\n                });\n              }}
+              onPress={() => {
+                setError("");
+                void hasInternetConnection().then(online => {
+                  if (!online) {
+                    setError("Connect to the internet to connect with Google.");
+                    return;
+                  }
+                  return signIn().catch(e => setError(e instanceof Error ? e.message : "Unable to connect with Google."));
+                });
+              }}
               style={[styles.googleConnectButton, { opacity: authLoading || signingIn ? 0.6 : 1 }]}
             >
               <Image
