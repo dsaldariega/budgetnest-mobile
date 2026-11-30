@@ -1,4 +1,5 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn, SlideInDown } from "react-native-reanimated";
 import type { ReactNode } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useAppTheme } from "@/theme/use-app-theme";
@@ -9,10 +10,10 @@ export function BottomSheet({ visible, title, children, onClose, maxHeight = "82
 }) {
   const { palette } = useAppTheme();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View style={[styles.backdrop, { backgroundColor: palette.overlay }]}>
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+      <Animated.View entering={FadeIn.duration(240)} style={[styles.backdrop, { backgroundColor: palette.overlay }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Dismiss sheet" />
-        <View style={[styles.sheet, { backgroundColor: palette.background, borderColor: palette.border, maxHeight }]}>
+        <Animated.View entering={SlideInDown.duration(260)} style={[styles.sheet, { backgroundColor: palette.background, borderColor: palette.border, maxHeight }]}>
           <View style={styles.handle} />
           <View style={styles.header}>
             <Text style={[styles.title, { color: palette.text }]}>{title}</Text>
