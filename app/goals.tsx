@@ -14,6 +14,7 @@ import { SelectField } from "@/components/ui/select-field";
 import { DateField } from "@/components/ui/date-field";
 import { ScreenBackButton } from "@/components/ui/screen-back-button";
 import { useToast } from "@/context/toast-context";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 const makeId = (p: string) => p + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
 const today = todayLocalDate;
