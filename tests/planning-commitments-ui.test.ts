@@ -42,7 +42,7 @@ test("Phase 6 uses the stronger BudgetNest red palette and shared spacing contra
   assert.match(colors, /dark:[\s\S]*onPrimary: "#1A1A1A"/);
   assert.match(tokens, /page: 20/);
   assert.match(tokens, /section: 16/);
-  assert.match(tokens, /card: 14/);
+  assert.match(tokens, /card: 16/);
 });
 
 test("Goals is a dedicated root screen reachable from More without becoming a bottom tab", () => {
