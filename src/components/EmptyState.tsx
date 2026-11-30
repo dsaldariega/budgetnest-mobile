@@ -1,5 +1,8 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useAppTheme } from "@/theme/use-app-theme";
+import { AppCard } from "@/components/ui/app-card";
+import { Button } from "@/components/ui/button";
 
 export function EmptyState({
   icon = "wallet-outline",
@@ -7,38 +10,35 @@ export function EmptyState({
   message,
   actionLabel,
   onAction,
-  palette,
-  dark = false,
+  palette: paletteOverride,
+  dark: _dark = false,
 }: {
   icon?: keyof typeof MaterialCommunityIcons.glyphMap;
   title: string;
   message: string;
   actionLabel?: string;
   onAction?: () => void;
-  palette: { surface: string; border: string; primary: string; primarySoft?: string; onPrimary?: string; text: string; textMuted: string };
+  palette?: { surface: string; border: string; primary: string; primarySoft?: string; onPrimary?: string; text: string; textMuted: string };
   dark?: boolean;
 }) {
+  const { palette } = useAppTheme();
+  const p = paletteOverride ?? palette;
   return (
-    <View style={[s.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-      <View style={[s.icon, { backgroundColor: palette.primarySoft ?? (dark ? "#382326" : "#FCEBEC") }]}>
-        <MaterialCommunityIcons name={icon} size={28} color={palette.primary} />
+    <AppCard style={styles.card}>
+      <View style={[styles.icon, { backgroundColor: p.primarySoft }]}>
+        <MaterialCommunityIcons name={icon} size={28} color={p.primary} />
       </View>
-      <Text style={[s.title, { color: palette.text }]}>{title}</Text>
-      <Text style={[s.message, { color: palette.textMuted }]}>{message}</Text>
-      {actionLabel && onAction ? (
-        <Pressable onPress={onAction} style={[s.button, { backgroundColor: palette.primary }]}>
-          <Text style={[s.buttonText, { color: palette.onPrimary ?? "#170F10" }]}>{actionLabel}</Text>
-        </Pressable>
-      ) : null}
-    </View>
+      <Text style={[styles.title, { color: p.text }]}>{title}</Text>
+      <Text style={[styles.message, { color: p.textMuted }]}>{message}</Text>
+      {actionLabel && onAction ? <Button label={actionLabel} onPress={onAction} style={styles.button} /> : null}
+    </AppCard>
   );
 }
 
-const s = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 18, padding: 23, alignItems: "center", marginTop: 5 },
-  icon: { width: 54, height: 54, borderRadius: 17, alignItems: "center", justifyContent: "center", marginBottom: 12 },
+const styles = StyleSheet.create({
+  card: { alignItems: "center" },
+  icon: { width: 54, height: 54, borderRadius: 16, alignItems: "center", justifyContent: "center", marginBottom: 12 },
   title: { fontSize: 15, fontWeight: "800", textAlign: "center" },
-  message: { textAlign: "center", fontSize: 12, lineHeight: 19, marginTop: 7 },
-  button: { minHeight: 48, paddingHorizontal: 17, paddingVertical: 13, borderRadius: 12, alignItems: "center", justifyContent: "center", marginTop: 17 },
-  buttonText: { color: "#fff", fontSize: 13, fontWeight: "800" },
+  message: { textAlign: "center", fontSize: 12, lineHeight: 19, marginTop: 8 },
+  button: { marginTop: 16, minWidth: 160 },
 });

@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
 import { useState } from "react";
-import Animated, { cubicBezier, useReducedMotion } from "react-native-reanimated";
+import Animated, { useReducedMotion } from "react-native-reanimated";
 import type { ReactNode } from "react";
 import { useAppTheme } from "@/theme/use-app-theme";
 import { controlSize, motion, radius } from "@/theme/tokens";
@@ -51,7 +51,7 @@ export function Button({
         transform: [{ scale: pressed && !reducedMotion ? 0.97 : 1 }],
         transitionProperty: "transform",
         transitionDuration: reducedMotion ? "0ms" : `${motion.press}ms`,
-        transitionTimingFunction: cubicBezier(0.23, 1, 0.32, 1),
+        transitionTimingFunction: "ease-out",
       }]}>
         {loading ? <ActivityIndicator size="small" color={foreground} /> : icon}
         <Text style={[styles.label, { color: foreground }]}>{label}</Text>

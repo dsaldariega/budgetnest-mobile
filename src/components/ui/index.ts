@@ -1,7 +1,10 @@
+export { AppCard } from "@/components/ui/app-card";
 export { AppDialog } from "@/components/ui/app-dialog";
 export { BottomSheet } from "@/components/ui/bottom-sheet";
 export { Button } from "@/components/ui/button";
+export { CardAction } from "@/components/ui/card-action";
 export { ChipGroup, type ChipOption } from "@/components/ui/chip-group";
+export { IconButton } from "@/components/ui/icon-button";
 export { PageHeader } from "@/components/ui/page-header";
 export { SectionHeader } from "@/components/ui/section-header";
 export { SelectionModal, type SelectionOption } from "@/components/ui/selection-modal";

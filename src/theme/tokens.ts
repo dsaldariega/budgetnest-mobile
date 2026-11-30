@@ -10,7 +10,9 @@ export const spacing = {
   screenTop: 18,
   screenBottom: 32,
   section: 16,
-  card: 14,
+  card: 16,
+  cardGap: 12,
+  control: 12,
   form: { padding: 20, fieldTop: 16, labelGap: 8, actionTop: 24 },
 } as const;
 
@@ -18,6 +20,7 @@ export const radius = {
   sm: 8,
   md: 12,
   lg: 16,
+  card: 16,
   xl: 20,
   pill: 999,
 } as const;
@@ -45,6 +48,7 @@ export const controlSize = {
   chipHeight: 44,
   searchHeight: 48,
 } as const;
+
 export const motion = {
   press: 120,
   state: 180,
