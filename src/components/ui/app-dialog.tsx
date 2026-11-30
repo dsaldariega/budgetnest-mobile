@@ -12,18 +12,43 @@ export function AppDialog({ visible, title, message, children, confirmLabel = "C
   const { palette } = useAppTheme();
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onCancel}>
-      <Animated.View entering={FadeIn.duration(240)} style={[styles.backdrop, { backgroundColor: palette.overlay }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} accessibilityLabel="Dismiss dialog" />
-        <Animated.View entering={FadeIn.duration(200)} accessibilityRole="alert" style={[styles.dialog, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+      <Animated.View
+        entering={FadeIn.duration(240)}
+        style={[styles.backdrop, { backgroundColor: palette.overlay }]}
+      >
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onCancel}
+          accessibilityLabel="Dismiss dialog"
+        />
+        <Animated.View
+          entering={FadeIn.duration(200)}
+          accessibilityRole="alert"
+          style={[
+            styles.dialog,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+        >
           <Text style={[styles.title, { color: palette.text }]}>{title}</Text>
-          {message ? <Text style={[styles.message, { color: palette.textMuted }]}>{message}</Text> : null}
+          {message ? (
+            <Text style={[styles.message, { color: palette.textMuted }]}>{message}</Text>
+          ) : null}
           {children}
           <View style={styles.actions}>
-            <View style={styles.action}><Button label={cancelLabel} variant="outline" onPress={onCancel} /></View>
-            <View style={styles.action}><Button label={confirmLabel} variant={destructive ? "danger" : "primary"} onPress={onConfirm} loading={busy} /></View>
+            <View style={styles.action}>
+              <Button label={cancelLabel} variant="outline" onPress={onCancel} />
+            </View>
+            <View style={styles.action}>
+              <Button
+                label={confirmLabel}
+                variant={destructive ? "danger" : "primary"}
+                onPress={onConfirm}
+                loading={busy}
+              />
+            </View>
           </View>
-        </View>
-      </View>
+        </Animated.View>
+      </Animated.View>
     </Modal>
   );
 }
