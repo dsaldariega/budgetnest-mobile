@@ -12,6 +12,7 @@ import { compareDates, todayLocalDate } from "@/domain/dates";
 import { colors } from "@/theme/colors";
 import { ScreenBackButton } from "@/components/ui/screen-back-button";
 import { useToast } from "@/context/toast-context";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SelectField } from "@/components/ui/select-field";
 import { DateField } from "@/components/ui/date-field";
 

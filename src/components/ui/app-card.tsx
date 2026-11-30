@@ -1,4 +1,5 @@
-import { StyleSheet, View, type ReactNode, type StyleProp, type ViewStyle } from "react-native";
+import { type ReactNode } from "react";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { useAppTheme } from "@/theme/use-app-theme";
 import { radius, spacing } from "@/theme/tokens";
 
