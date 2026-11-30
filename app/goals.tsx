@@ -89,7 +89,7 @@ export default function GoalsScreen() {
     <View style={s.page}>
       <View style={s.header}><ScreenBackButton backgroundColor={p.surface} borderColor={p.border} color={p.text}/><View style={{ flex: 1, minWidth: 0 }}><Text style={{ color: p.primary, fontSize: 11, fontWeight: "800", letterSpacing: 1 }}>SAVE WITH PURPOSE</Text><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.title, { color: p.text }]}>Goals</Text></View>{items.length > 0 ? <Pressable onPress={() => { reset(); setOpen(true); }} style={[s.add, { backgroundColor: p.primary }]}><Text style={[s.addText, { color: p.onPrimary }]}>+ Add</Text></Pressable> : null}</View>
       <Text style={[s.sub, { color: p.textMuted }]}>Build progress toward something that matters to you.</Text>
-      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ gap: spacing.md, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
         {items.length === 0 ? <View style={[s.empty, { backgroundColor: p.surface, borderColor: p.border }]}><Text style={[s.cardTitle, { color: p.text }]}>No savings goals yet</Text><Text style={{ color: p.textMuted, marginTop: 6 }}>Create a goal, then record contributions as you save.</Text><Pressable onPress={() => setOpen(true)} style={[s.primary, { backgroundColor: p.primary }]}><Text style={[s.primaryText, { color: p.onPrimary }]}>Create a goal</Text></Pressable></View> :
         items.map(item => <View key={item.id} style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
           <View style={s.cardHeader}>
@@ -178,9 +178,9 @@ export default function GoalsScreen() {
 const s = StyleSheet.create({
   safe: { flex: 1 },
   page: { flex: 1, paddingHorizontal: spacing.page, paddingTop: spacing.screenTop },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 4 },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md, marginBottom: 4 },
   title: { fontSize: typography.screenTitle, fontWeight: "800", marginTop: 4, flexShrink: 1 },
-  add: { paddingHorizontal: 17, paddingVertical: 11, borderRadius: 12 },
+  add: { paddingHorizontal: 17, paddingVertical: spacing.md, borderRadius: radius.md },
   addText: { color: "#fff", fontWeight: "700" },
   sub: { fontSize: 14, lineHeight: 21, marginTop: 8, marginBottom: 16 },
   card: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.card },
@@ -196,22 +196,22 @@ const s = StyleSheet.create({
   fill: { height: 9, borderRadius: 9 },
   progressFooter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   remaining: { fontSize: 12, flex: 1 },
-  contributeButton: { minHeight: 44, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, flexDirection: "row", alignItems: "center", gap: 4 },
+  contributeButton: { minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, flexDirection: "row", alignItems: "center", gap: spacing.xs },
   contribute: { fontSize: 12, fontWeight: "800" },
   actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg },
-  actionButton: { flex: 1, minHeight: 44, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: spacing.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+  actionButton: { flex: 1, minHeight: 44, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: spacing.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
   actionText: { fontSize: 12, fontWeight: "800" },
-  empty: { borderWidth: 1, borderRadius: 18, padding: 20 },
-  primary: { minHeight: 48, padding: 15, borderRadius: radius.md, alignItems: "center", marginTop: 18 },
+  empty: { borderWidth: 1, borderRadius: radius.card, padding: 20 },
+  primary: { minHeight: 48, padding: 15, borderRadius: radius.md, alignItems: "center", marginTop: spacing.section },
   primaryText: { color: "#fff", fontWeight: "700" },
   modal: { flex: 1 },
   form: { padding: spacing.page, paddingBottom: 40 },
   modalTitle: { fontSize: 22, fontWeight: "800" },
-  label: { fontSize: 13, fontWeight: "700", marginTop: 17, marginBottom: 8 },
-  context: { fontSize: 13, lineHeight: 20, marginTop: 16 },
-  options: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  option: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
-  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14 },
+  label: { fontSize: 13, fontWeight: "700", marginTop: spacing.section, marginBottom: 8 },
+  context: { fontSize: 13, lineHeight: 20, marginTop: spacing.lg },
+  options: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  option: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  input: { borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.md, fontSize: 14 },
   amount: { fontSize: 22, fontWeight: "800" },
-  error: { fontSize: 13, marginTop: 12 }
+  error: { fontSize: 13, marginTop: spacing.md }
 });;
