@@ -1,4 +1,5 @@
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import type { ReactNode } from "react";
 import { useAppTheme } from "@/theme/use-app-theme";
 import { radius, spacing } from "@/theme/tokens";
@@ -10,10 +11,10 @@ export function AppDialog({ visible, title, message, children, confirmLabel = "C
 }) {
   const { palette } = useAppTheme();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <View style={[styles.backdrop, { backgroundColor: palette.overlay }]}>
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onCancel}>
+      <Animated.View entering={FadeIn.duration(240)} style={[styles.backdrop, { backgroundColor: palette.overlay }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} accessibilityLabel="Dismiss dialog" />
-        <View accessibilityRole="alert" style={[styles.dialog, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+        <Animated.View entering={FadeIn.duration(200)} accessibilityRole="alert" style={[styles.dialog, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <Text style={[styles.title, { color: palette.text }]}>{title}</Text>
           {message ? <Text style={[styles.message, { color: palette.textMuted }]}>{message}</Text> : null}
           {children}
