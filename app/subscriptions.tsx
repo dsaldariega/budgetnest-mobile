@@ -14,6 +14,7 @@ import { colors } from "@/theme/colors";
 import { ScreenBackButton } from "@/components/ui/screen-back-button";
 import { useToast } from "@/context/toast-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { CardOverflowMenu } from "@/components/ui/card-overflow-menu";
 import { SelectField } from "@/components/ui/select-field";
 import { DateField } from "@/components/ui/date-field";
 
@@ -141,11 +142,18 @@ export default function SubscriptionsScreen() {
       <Text style={[s.sub,{color:p.textMuted}]}>Track services and memberships and their billing history. Payments are recorded separately and don't change account balances.</Text>
       <ScrollView contentContainerStyle={{gap:spacing.cardGap,paddingBottom:30}}>
         {items.length===0?<View style={[s.empty,{backgroundColor:p.surface,borderColor:p.border}]}><Text style={[s.cardTitle,{color:p.text}]}>No subscriptions yet</Text><Text style={{color:p.textMuted,marginTop:6,textAlign:"center"}}>Track services and memberships with their billing dates and payments.</Text><Pressable onPress={()=>{reset();setFormOpen(true)}} style={[s.primary,{backgroundColor:p.primary}]}><Text style={[s.primaryText, { color: p.onPrimary }]}>Add a subscription</Text></Pressable></View>:
-        (items ?? []).map(item=><Pressable key={item.id} onPress={()=>void openSubscription(item)} style={[s.card,{backgroundColor:p.surface,borderColor:p.border,opacity:item.isActive?1:0.7}]}>
-          <View style={s.row}><View style={{flex:1}}><Text style={[s.cardTitle,{color:p.text}]}>{item.name}</Text><Text style={{color:p.textMuted,fontSize:11,marginTop:3}}>{billingCycleLabel(item.billingCycle)} · {item.accountName??"No account"}{item.categoryName?" · "+item.categoryName:""}</Text></View><Text style={[s.status,{color:item.isActive?p.primary:p.textMuted}]}>{item.isActive?"Active":"Paused"}</Text></View>
-          <View style={s.moneyRow}><Text style={[s.big,{color:p.text}]}>{fmt(item.amountMinor,item.currencyCode)}</Text><Text style={{color:p.textMuted,fontSize:11}}>per {item.billingCycle==="yearly"?"year":item.billingCycle==="quarterly"?"quarter":item.billingCycle==="weekly"?"week":"month"}</Text></View>
-          <View style={s.moneyRow}><Text style={{color:p.textMuted,fontSize:12}}>Next billing</Text><Text style={{color:p.text,fontWeight:"700"}}>{item.nextBillingDate||"—"}</Text></View>
-        </Pressable>)}
+        (items ?? []).map(item=><View key={item.id} style={[s.card,{backgroundColor:p.surface,borderColor:p.border,opacity:item.isActive?1:0.7}]}>
+          <Pressable onPress={()=>void openSubscription(item)} style={s.cardContent}>
+            <View style={s.row}><View style={{flex:1}}><Text style={[s.cardTitle,{color:p.text}]}>{item.name}</Text><Text style={{color:p.textMuted,fontSize:11,marginTop:3}}>{billingCycleLabel(item.billingCycle)} · {item.accountName??"No account"}{item.categoryName?" · "+item.categoryName:""}</Text></View><Text style={[s.status,{color:item.isActive?p.primary:p.textMuted}]}>{item.isActive?"Active":"Paused"}</Text></View>
+            <View style={s.moneyRow}><Text style={[s.big,{color:p.text}]}>{fmt(item.amountMinor,item.currencyCode)}</Text><Text style={{color:p.textMuted,fontSize:11}}>per {item.billingCycle==="yearly"?"year":item.billingCycle==="quarterly"?"quarter":item.billingCycle==="weekly"?"week":"month"}</Text></View>
+            <View style={s.moneyRow}><Text style={{color:p.textMuted,fontSize:12}}>Next billing</Text><Text style={{color:p.text,fontWeight:"700"}}>{item.nextBillingDate||"—"}</Text></View>
+          </Pressable>
+          <View style={s.cardActions}><CardOverflowMenu label={item.name} actions={[
+            { label: "Edit subscription", icon: "pencil-outline", onPress: () => openEdit(item) },
+            { label: item.isActive ? "Pause subscription" : "Resume subscription", icon: item.isActive ? "pause-circle-outline" : "play-circle-outline", onPress: () => void toggle(item) },
+            { label: "Delete subscription", icon: "trash-can-outline", destructive: true, onPress: () => remove(item) },
+          ]} /></View>
+        </View>)}
       </ScrollView>
     </View>
 

@@ -20,7 +20,6 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import {
   createAccountRepository,
   getAccountDeleteImpactCount,
-  type AccountDeleteImpact,
   type AccountWithBalance,
 } from "@/database/repositories/account-repository";
 import type { AccountType, CreateAccountInput } from "@/database/types";
@@ -28,6 +27,7 @@ import { toMinorUnits } from "@/domain/money";
 import { createSettingsRepository } from "@/database/repositories/settings-repository";
 import { EmptyState } from "@/components/EmptyState";
 import { Button, ChipGroup, TextField } from "@/components/ui";
+import { CardOverflowMenu } from "@/components/ui/card-overflow-menu";
 import { spacing, typography, radius } from "@/theme/tokens";
 import { useToast } from "@/context/toast-context";
 
@@ -53,18 +53,6 @@ const formatMoney = (amountMinor: number, currency: string) => {
   }
 };
 
-const emptyImpact: AccountDeleteImpact = {
-  transactions: 0,
-  budgets: 0,
-  goals: 0,
-  goalContributions: 0,
-  loans: 0,
-  loanPayments: 0,
-  subscriptions: 0,
-  subscriptionPayments: 0,
-  recurringRules: 0,
-};
-
 export default function AccountsScreen() {
   const db = useSQLiteContext();
   const { isDark: dark, palette } = useAppTheme();
@@ -76,9 +64,6 @@ export default function AccountsScreen() {
   const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AccountWithBalance | null>(null);
-  const [selected, setSelected] = useState<AccountWithBalance | null>(null);
-  const [deleteImpact, setDeleteImpact] = useState<AccountDeleteImpact>(emptyImpact);
-  const [impactReady, setImpactReady] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [name, setName] = useState("");
   const [type, setType] = useState<AccountType>("cash");
@@ -191,25 +176,10 @@ export default function AccountsScreen() {
     }
   };
 
-  const openActions = async (account: AccountWithBalance) => {
-    setSelected(account);
-    setDeleteImpact(emptyImpact);
-    setImpactReady(false);
-    try {
-      setDeleteImpact(await repository.getDeleteImpact(account.id));
-      setImpactReady(true);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to inspect account history.");
-    }
-  };
-
-  const toggleArchive = async () => {
-    if (!selected) return;
-    const account = selected;
+  const toggleArchive = async (account: AccountWithBalance) => {
     setSaving(true);
     try {
       await repository.setArchived(account.id, !account.isArchived);
-      setSelected(null);
       await load();
       showToast(account.isArchived ? "Account restored successfully." : "Account archived successfully.", "success");
     } catch (e) {
@@ -221,45 +191,44 @@ export default function AccountsScreen() {
     }
   };
 
-  const deleteAccount = () => {
-    if (!selected) return;
-    const account = selected;
-    if (!impactReady) return;
+  const deleteAccount = async (account: AccountWithBalance) => {
+    try {
+      const impact = await repository.getDeleteImpact(account.id);
+      const linkedCount = getAccountDeleteImpactCount(impact);
+      const linkedSummary = linkedCount > 0
+        ? dependencyLabels.filter(([key]) => impact[key] > 0).map(([key, label]) => `${impact[key]} ${label.toLowerCase()}`).join(", ")
+        : "There are no connected records.";
 
-    const linkedCount = getAccountDeleteImpactCount(deleteImpact);
-    const linkedSummary = linkedCount > 0
-      ? dependencyLabels
-          .filter(([key]) => deleteImpact[key] > 0)
-          .map(([key, label]) => `${deleteImpact[key]} ${label.toLowerCase()}`)
-          .join(", ")
-      : "There are no connected records.";
-
-    Alert.alert(
-      "Delete this account and all connected data?",
-      `“${account.name}” and all connected data will be permanently deleted, including transactions, transfers, budgets, loans, subscriptions, recurring schedules, savings goals, and their payment/contribution history. ${linkedSummary} This action cannot be undone.`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            setSaving(true);
-            try {
-              await repository.delete(account.id);
-              setSelected(null);
-              await load();
-              showToast("Account deleted successfully.", "success");
-            } catch (e) {
-              const message = e instanceof Error ? e.message : "Unable to delete account.";
-              setError(message);
-              showToast(message, "error");
-            } finally {
-              setSaving(false);
-            }
+      Alert.alert(
+        "Delete this account and all connected data?",
+        `“${account.name}” and all connected data will be permanently deleted, including transactions, transfers, budgets, loans, subscriptions, recurring schedules, savings goals, and their payment/contribution history. ${linkedSummary} This action cannot be undone.`,
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Delete",
+            style: "destructive",
+            onPress: async () => {
+              setSaving(true);
+              try {
+                await repository.delete(account.id);
+                await load();
+                showToast("Account deleted successfully.", "success");
+              } catch (e) {
+                const message = e instanceof Error ? e.message : "Unable to delete account.";
+                setError(message);
+                showToast(message, "error");
+              } finally {
+                setSaving(false);
+              }
+            },
           },
-        },
-      ],
-    );
+        ],
+      );
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Unable to inspect account history.";
+      setError(message);
+      showToast(message, "error");
+    }
   };
 
   const dependencyLabels = [
@@ -370,12 +339,11 @@ export default function AccountsScreen() {
                         <Text style={[styles.archivedText, { color: palette.textMuted }]}>Archived</Text>
                       </View>
                     ) : null}
-                    <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${account.name}`} onPress={() => openEdit(account)} hitSlop={10} style={styles.moreButton}>
-                      <MaterialCommunityIcons name="pencil-outline" size={18} color={palette.primary} />
-                    </Pressable>
-                    <Pressable accessibilityRole="button" accessibilityLabel={`More actions for ${account.name}`} onPress={() => void openActions(account)} hitSlop={10} style={styles.moreButton}>
-                      <MaterialCommunityIcons name="dots-horizontal" size={22} color={palette.textMuted} />
-                    </Pressable>
+                    <CardOverflowMenu label={account.name} actions={[
+                      { label: "Edit account", icon: "pencil-outline", onPress: () => openEdit(account) },
+                      { label: account.isArchived ? "Restore account" : "Archive account", icon: account.isArchived ? "archive-arrow-up-outline" : "archive-outline", onPress: () => void toggleArchive(account) },
+                      { label: "Delete account", icon: "trash-can-outline", destructive: true, onPress: () => void deleteAccount(account) },
+                    ]} />
                   </View>
 
                   <View style={[styles.balanceDivider, { backgroundColor: palette.border }]} />
@@ -436,49 +404,6 @@ export default function AccountsScreen() {
         </SafeAreaView>
       </Modal>
 
-      <Modal visible={Boolean(selected)} animationType="slide" transparent presentationStyle="overFullScreen" onRequestClose={() => setSelected(null)}>
-        <Pressable style={styles.backdrop} onPress={() => setSelected(null)}>
-          <Pressable onPress={() => undefined} style={[styles.actionSheet, { backgroundColor: palette.surface }]}>
-            <View style={[styles.sheetHandle, { backgroundColor: palette.border }]} />
-            <Text style={[styles.sheetTitle, { color: palette.text }]}>{selected?.name}</Text>
-            <Text style={[styles.sheetSubtitle, { color: palette.textMuted }]}>Account actions</Text>
-
-            <Pressable disabled={saving} onPress={() => selected && openEdit(selected)} style={styles.sheetAction}>
-              <MaterialCommunityIcons name="pencil-outline" size={20} color={palette.primary} />
-              <Text style={[styles.sheetActionText, { color: palette.text }]}>Edit account</Text>
-            </Pressable>
-
-            <Pressable disabled={saving} onPress={() => void toggleArchive()} style={styles.sheetAction}>
-              <MaterialCommunityIcons name={selected?.isArchived ? "archive-arrow-up-outline" : "archive-outline"} size={20} color={palette.textMuted} />
-              <Text style={[styles.sheetActionText, { color: palette.text }]}>{selected?.isArchived ? "Restore account" : "Archive account"}</Text>
-            </Pressable>
-
-            <View style={[styles.impactBox, { backgroundColor: palette.background, borderColor: palette.border }]}>
-              <Text style={[styles.impactTitle, { color: palette.text }]}>Linked financial records</Text>
-              {dependencyLabels.map(([key, label]) => {
-                const count = deleteImpact[key];
-                if (!count) return null;
-                return <Text key={key} style={[styles.impactText, { color: palette.textMuted }]}>{count} {label.toLowerCase()}</Text>;
-              })}
-              {!impactReady ? (
-                <Text style={[styles.impactText, { color: palette.textMuted }]}>Checking linked records…</Text>
-              ) : getAccountDeleteImpactCount(deleteImpact) === 0 ? (
-                <Text style={[styles.impactText, { color: palette.success }]}>No linked records. This account can be deleted.</Text>
-              ) : (
-                <Text style={[styles.impactText, { color: palette.expense }]}>Deleting this account also permanently deletes all listed records and their financial history.</Text>
-              )}
-            </View>
-
-            <Pressable disabled={saving || !impactReady} onPress={deleteAccount} style={[styles.sheetAction, { opacity: !impactReady || saving ? 0.4 : 1 }]}>
-              <MaterialCommunityIcons name="trash-can-outline" size={20} color={palette.expense} />
-              <Text style={[styles.sheetActionText, { color: palette.expense }]}>Delete account</Text>
-            </Pressable>
-            <Pressable onPress={() => setSelected(null)} style={[styles.sheetDone, { borderColor: palette.border }]}>
-              <Text style={[styles.sheetDoneText, { color: palette.text }]}>Done</Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
     </SafeAreaView>
   );
 }
@@ -514,7 +439,6 @@ const styles = StyleSheet.create({
   accountMeta: { fontSize: 11 },
   archivedPill: { borderRadius: 20, paddingHorizontal: 8, paddingVertical: 4 },
   archivedText: { fontSize: 9, fontWeight: "800" },
-  moreButton: { padding: 3 },
   balanceDivider: { height: StyleSheet.hairlineWidth, marginVertical: 13 },
   balanceLabel: { fontSize: 9, fontWeight: "800", letterSpacing: 0.8 },
   balance: { fontSize: 22, fontWeight: "900", marginTop: 4 },

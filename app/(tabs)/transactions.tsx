@@ -6,6 +6,7 @@ import { todayLocalDate } from "@/domain/dates";
 import { useSQLiteContext } from "expo-sqlite";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { CardOverflowMenu } from "@/components/ui/card-overflow-menu";
 import { createHistoryRepository, type HistoryFilter, type HistoryItem } from "@/database/repositories/history-repository";
 import { createTransactionRepository, isLinkedTransactionId, type TransactionListItem } from "@/database/repositories/transaction-repository";
 import { createAccountRepository, type AccountWithBalance } from "@/database/repositories/account-repository";
@@ -238,7 +239,10 @@ export default function TransactionsScreen() {
             return <Pressable key={item.kind + "-" + item.id} onPress={() => setSelected(item)} style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
               <View style={s.itemRow}><View style={[s.dot, { backgroundColor: kindColor(item.kind, p) }]} /><View style={{ flex: 1 }}><Text style={[s.itemTitle, { color: p.text }]} numberOfLines={1}>{item.title}</Text><Text style={{ color: p.textMuted, fontSize: 11, marginTop: 4 }} numberOfLines={1}>{historyKindLabel(item.kind)} · {item.subtitle}</Text></View><Text style={{ fontWeight: "800", fontSize: 12, color: item.kind === "income" ? p.income : item.kind === "expense" ? p.expense : p.text }}>{prefix}{fmt(item.amountMinor, item.currencyCode)}</Text></View>
               <View style={s.bottom}><Text style={{ color: p.textMuted, fontSize: 11 }}>{item.occurredAt.slice(0,10)}</Text><Text style={{ color: p.textMuted, fontSize: 11 }}>{item.accountName ?? "No account"}</Text></View>
-              {editable ? <View style={s.rowActions}><Pressable onPress={() => void openEdit(item)} hitSlop={8}><Text style={{ color: p.primary, fontSize: 11, fontWeight: "800" }}>Edit</Text></Pressable><Pressable onPress={() => remove(item)} hitSlop={8}><Text style={{ color: p.expense, fontSize: 11, fontWeight: "800" }}>Delete</Text></Pressable></View> : null}
+              {editable ? <View style={s.cardActions}><CardOverflowMenu label={item.title} actions={[
+                { label: "Edit transaction", icon: "pencil-outline", onPress: () => void openEdit(item) },
+                { label: "Delete transaction", icon: "trash-can-outline", destructive: true, onPress: () => remove(item) },
+              ]} /></View> : null}
             </Pressable>;
           })}
         </ScrollView>

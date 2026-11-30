@@ -13,6 +13,7 @@ import { colors } from "@/theme/colors";
 import { ScreenBackButton } from "@/components/ui/screen-back-button";
 import { useToast } from "@/context/toast-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { CardOverflowMenu } from "@/components/ui/card-overflow-menu";
 import { SelectField } from "@/components/ui/select-field";
 import { DateField } from "@/components/ui/date-field";
 
@@ -143,12 +144,19 @@ export default function LoansScreen() {
       <Text style={[s.sub, { color: p.textMuted }]}>Track flat-rate loans and repayments. Loan records are kept separate and don't change account balances.</Text>
       <ScrollView contentContainerStyle={{ gap: spacing.md, paddingBottom: 30 }}>
         {loans.length === 0 ? <View style={[s.empty, { backgroundColor: p.surface, borderColor: p.border }]}><Text style={[s.cardTitle, { color: p.text }]}>No loans yet</Text><Text style={{ color: p.textMuted, marginTop: 6, textAlign: "center" }}>Add a loan, link an account, and set repayment dates.</Text><Pressable onPress={() => { resetForm(); setFormOpen(true); }} style={[s.primary, { backgroundColor: p.primary }]}><Text style={[s.primaryText, { color: p.onPrimary }]}>Add a loan</Text></Pressable></View> :
-        (loans ?? []).map(loan => <Pressable key={loan.id} onPress={() => void openLoan(loan)} style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
-          <View style={s.row}><View style={{ flex: 1 }}><Text style={[s.cardTitle, { color: p.text }]}>{loan.name}</Text><Text style={{ color: p.textMuted, fontSize: 11, marginTop: 3 }}>Flat rate · {loan.monthlyInterestRateBps / 100}% monthly · {loan.accountName ?? "No account"}</Text></View><Text style={[s.status, { color: loan.status === "paid" ? p.success : loan.status === "paused" ? p.warning : p.primary }]}>{loan.status}</Text></View>
-          <View style={s.moneyRow}><Text style={[s.big, { color: p.text }]}>{fmt(loan.remainingMinor, loan.currencyCode)}</Text><Text style={{ color: p.textMuted, fontSize: 11 }}>remaining</Text></View>
-          <View style={s.moneyRow}><Text style={{ color: p.textMuted, fontSize: 12 }}>Monthly estimate</Text><Text style={{ color: p.text, fontWeight: "700" }}>{fmt(loan.scheduledPaymentMinor, loan.currencyCode)}</Text></View>
-          <View style={s.moneyRow}><Text style={{ color: p.textMuted, fontSize: 12 }}>End date</Text><Text style={{ color: p.text, fontWeight: "700" }}>{loan.dueDate}</Text></View>
-        </Pressable>)}
+        (loans ?? []).map(loan => <View key={loan.id} style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
+          <Pressable onPress={() => void openLoan(loan)} style={s.cardContent}>
+            <View style={s.row}><View style={{ flex: 1 }}><Text style={[s.cardTitle, { color: p.text }]}>{loan.name}</Text><Text style={{ color: p.textMuted, fontSize: 11, marginTop: 3 }}>Flat rate · {loan.monthlyInterestRateBps / 100}% monthly · {loan.accountName ?? "No account"}</Text></View><Text style={[s.status, { color: loan.status === "paid" ? p.success : loan.status === "paused" ? p.warning : p.primary }]}>{loan.status}</Text></View>
+            <View style={s.moneyRow}><Text style={[s.big, { color: p.text }]}>{fmt(loan.remainingMinor, loan.currencyCode)}</Text><Text style={{ color: p.textMuted, fontSize: 11 }}>remaining</Text></View>
+            <View style={s.moneyRow}><Text style={{ color: p.textMuted, fontSize: 12 }}>Monthly estimate</Text><Text style={{ color: p.text, fontWeight: "700" }}>{fmt(loan.scheduledPaymentMinor, loan.currencyCode)}</Text></View>
+            <View style={s.moneyRow}><Text style={{ color: p.textMuted, fontSize: 12 }}>End date</Text><Text style={{ color: p.text, fontWeight: "700" }}>{loan.dueDate}</Text></View>
+          </Pressable>
+          <View style={s.cardActions}><CardOverflowMenu label={loan.name} actions={[
+            { label: "Edit loan", icon: "pencil-outline", onPress: () => openEdit(loan) },
+            ...(loan.status !== "paid" ? [{ label: loan.status === "active" ? "Pause loan" : "Resume loan", icon: loan.status === "active" ? "pause-circle-outline" : "play-circle-outline", onPress: () => void togglePause(loan) } as const] : []),
+            { label: "Delete loan and history", icon: "trash-can-outline", destructive: true, onPress: () => deleteLoan(loan) },
+          ]} /></View>
+        </View>)}
       </ScrollView>
     </View>
 

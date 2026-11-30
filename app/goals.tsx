@@ -15,6 +15,7 @@ import { DateField } from "@/components/ui/date-field";
 import { ScreenBackButton } from "@/components/ui/screen-back-button";
 import { useToast } from "@/context/toast-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { CardOverflowMenu } from "@/components/ui/card-overflow-menu";
 
 const makeId = (p: string) => p + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
 const today = todayLocalDate;
@@ -122,34 +123,12 @@ export default function GoalsScreen() {
             </View>
           </View>
 
-          <View style={s.actions}>
-            <Pressable
-              onPress={() => openEdit(item)}
-              accessibilityRole="button"
-              accessibilityLabel={`Edit ${item.name}`}
-              style={({ pressed }) => [s.actionButton, { borderColor: p.border, backgroundColor: pressed ? p.background : p.surface }]}
-            >
-              <MaterialCommunityIcons name="pencil-outline" size={19} color={p.primary} />
-              <Text style={[s.actionText, { color: p.text }]}>Edit</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => archive(item)}
-              accessibilityRole="button"
-              accessibilityLabel={`Archive ${item.name}`}
-              style={({ pressed }) => [s.actionButton, { borderColor: p.border, backgroundColor: pressed ? p.background : p.surface }]}
-            >
-              <MaterialCommunityIcons name="archive-outline" size={19} color={p.textMuted} />
-              <Text style={[s.actionText, { color: p.text }]}>Archive</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => void remove(item)}
-              accessibilityRole="button"
-              accessibilityLabel={`Delete ${item.name}`}
-              style={({ pressed }) => [s.actionButton, { borderColor: p.border, backgroundColor: pressed ? p.background : p.surface }]}
-            >
-              <MaterialCommunityIcons name="trash-can-outline" size={19} color={p.expense} />
-              <Text style={[s.actionText, { color: p.expense }]}>Delete</Text>
-            </Pressable>
+          <View style={s.cardActionRow}>
+            <CardOverflowMenu label={item.name} actions={[
+              { label: "Edit goal", icon: "pencil-outline", onPress: () => openEdit(item) },
+              { label: "Archive goal", icon: "archive-outline", onPress: () => archive(item) },
+              { label: "Delete goal", icon: "trash-can-outline", destructive: true, onPress: () => void remove(item) },
+            ]} />
           </View>
         </View>)}
       </ScrollView>
@@ -198,9 +177,7 @@ const s = StyleSheet.create({
   remaining: { fontSize: 12, flex: 1 },
   contributeButton: { minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, flexDirection: "row", alignItems: "center", gap: spacing.xs },
   contribute: { fontSize: 12, fontWeight: "800" },
-  actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg },
-  actionButton: { flex: 1, minHeight: 44, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: spacing.sm, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
-  actionText: { fontSize: 12, fontWeight: "800" },
+  cardActionRow: { alignItems: "flex-end", marginTop: spacing.md },
   empty: { borderWidth: 1, borderRadius: radius.card, padding: 20 },
   primary: { minHeight: 48, padding: 15, borderRadius: radius.md, alignItems: "center", marginTop: spacing.section },
   primaryText: { color: "#fff", fontWeight: "700" },

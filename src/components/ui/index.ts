@@ -9,3 +9,4 @@ export { PageHeader } from "@/components/ui/page-header";
 export { SectionHeader } from "@/components/ui/section-header";
 export { SelectionModal, type SelectionOption } from "@/components/ui/selection-modal";
 export { TextField } from "@/components/ui/text-field";
+export { CardOverflowMenu, type CardOverflowAction } from "@/components/ui/card-overflow-menu";

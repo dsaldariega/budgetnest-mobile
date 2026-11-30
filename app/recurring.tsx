@@ -6,6 +6,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { CardOverflowMenu } from "@/components/ui/card-overflow-menu";
 import { createAccountRepository, type AccountWithBalance } from "@/database/repositories/account-repository";
 import { createTransactionRepository } from "@/database/repositories/transaction-repository";
 import { createRecurringRepository, type RecurringRule } from "@/database/repositories/recurring-repository";
@@ -46,7 +47,14 @@ export default function RecurringScreen(){
    {rules.length===0?<View style={[s.empty,{backgroundColor:p.surface,borderColor:p.border}]}><MaterialCommunityIcons name="autorenew" size={34} color={p.primary}/><Text style={[s.cardTitle,{color:p.text,textAlign:"center",marginTop:10}]}>No recurring schedules yet</Text><Text style={{color:p.textMuted,textAlign:"center",lineHeight:19,marginTop:6}}>Add salary, rent, utilities, allowances, or any income and expense that repeats.</Text><Pressable onPress={()=>void openForm()} style={[s.primary,{backgroundColor:p.primary}]}><Text style={[s.primaryText,{color:p.onPrimary}]}>Create a schedule</Text></Pressable></View>:(rules ?? []).map(item=><View key={item.id} style={[s.card,{backgroundColor:p.surface,borderColor:p.border,opacity:item.isActive?1:0.68}]}>
     <View style={s.cardTop}><View style={[s.iconBox,{backgroundColor:item.type==="income"?p.successSoft:p.warningSoft}]}><MaterialCommunityIcons name={item.type==="income"?"trending-up":"repeat"} size={21} color={item.type==="income"?p.income:p.warning}/></View><View style={{flex:1}}><Text style={[s.cardTitle,{color:p.text}]}>{item.name}</Text><Text style={[s.subText,{color:p.textMuted}]}>{item.type==="income"?"Income":"Expense"} · {repeatLabel(item.frequency,item.intervalCount)}</Text></View><Text style={[s.status,{color:item.isActive?p.success:p.textMuted}]}>{item.isActive?"Active":"Paused"}</Text></View>
     <Text style={[s.amountText,{color:p.text}]}>{fmt(item.amountMinor,item.currencyCode)}</Text><View style={s.metaRow}><Text style={[s.meta,{color:p.textMuted}]}>{item.accountName} · {item.categoryName}</Text><Text style={[s.meta,{color:p.textMuted}]}>Next: {item.nextOccurrenceDate}</Text></View>{item.endDate?<Text style={[s.meta,{color:p.textMuted}]}>Ends {item.endDate}</Text>:null}
-    <View style={[s.actions,{borderTopColor:p.border}]}><Pressable onPress={()=>void openForm(item)} style={s.action}><MaterialCommunityIcons name="pencil-outline" size={17} color={p.primary}/><Text style={[s.actionText,{color:p.primary}]}>Edit</Text></Pressable><Pressable onPress={()=>void toggle(item)} style={s.action}><MaterialCommunityIcons name={item.isActive?"pause-circle-outline":"play-circle-outline"} size={17} color={p.textMuted}/><Text style={[s.actionText,{color:p.textMuted}]}>{item.isActive?"Pause":"Resume"}</Text></Pressable><Pressable onPress={()=>remove(item)} style={s.action}><MaterialCommunityIcons name="trash-can-outline" size={17} color={p.expense}/><Text style={[s.actionText,{color:p.expense}]}>Delete</Text></Pressable></View><Text style={[s.meta,{color:p.textMuted}]}>{item.generatedCount} generated transaction(s)</Text>
+    <View style={s.cardFooter}>
+      <Text style={[s.meta,{color:p.textMuted}]}>{item.generatedCount} generated transaction(s)</Text>
+      <CardOverflowMenu label={item.name} actions={[
+        { label: "Edit schedule", icon: "pencil-outline", onPress: () => void openForm(item) },
+        { label: item.isActive ? "Pause schedule" : "Resume schedule", icon: item.isActive ? "pause-circle-outline" : "play-circle-outline", onPress: () => void toggle(item) },
+        { label: "Delete schedule", icon: "trash-can-outline", destructive: true, onPress: () => remove(item) },
+      ]} />
+    </View>
    </View>)}
   </ScrollView>
  </View>
