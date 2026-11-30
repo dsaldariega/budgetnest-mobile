@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     minHeight: 56,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: spacing.md,
     paddingVertical: 8,
   },
   icon: {
