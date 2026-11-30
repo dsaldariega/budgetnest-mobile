@@ -92,10 +92,65 @@ export default function GoalsScreen() {
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
         {items.length === 0 ? <View style={[s.empty, { backgroundColor: p.surface, borderColor: p.border }]}><Text style={[s.cardTitle, { color: p.text }]}>No savings goals yet</Text><Text style={{ color: p.textMuted, marginTop: 6 }}>Create a goal, then record contributions as you save.</Text><Pressable onPress={() => setOpen(true)} style={[s.primary, { backgroundColor: p.primary }]}><Text style={[s.primaryText, { color: p.onPrimary }]}>Create a goal</Text></Pressable></View> :
         items.map(item => <View key={item.id} style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
-          <View style={s.row}><View style={{ flex: 1 }}><Text style={[s.cardTitle, { color: p.text }]}>{item.name}</Text><Text style={{ color: p.textMuted, fontSize: 11, marginTop: 3 }}>{item.accountName} · {item.currencyCode}{item.targetDate ? " · target " + item.targetDate : ""}</Text></View><View style={{ alignItems: "flex-end", gap: 8 }}><Pressable onPress={() => openEdit(item)}><Text style={s.archive}>Edit</Text></Pressable><Pressable onPress={() => archive(item)}><Text style={[s.archive, { color: p.textMuted }]}>Archive</Text></Pressable><Pressable onPress={() => void remove(item)}><Text style={[s.archive, { color: p.expense }]}>Delete</Text></Pressable></View></View>
-          <View style={s.moneyRow}><Text style={[s.current, { color: p.text }]}>{fmt(item.currentAmountMinor, item.currencyCode)}</Text><Text style={{ color: p.textMuted, fontSize: 12 }}>of {fmt(item.targetAmountMinor, item.currencyCode)}</Text></View>
-          <View style={[s.track, { backgroundColor: dark ? "#332B2B" : "#EEEFF2" }]}><View style={[s.fill, { width: Math.min(100, Math.round(item.progress * 100)) + "%", backgroundColor: p.income }]} /></View>
-          <View style={s.moneyRow}><Text style={{ color: p.textMuted, fontSize: 12 }}>{fmt(item.remainingMinor, item.currencyCode)} remaining</Text><Pressable onPress={() => { setError(""); setContributeGoal(item); }}><Text style={[s.contribute, { color: p.primary }]}>+ Add contribution</Text></Pressable></View>
+          <View style={s.cardHeader}>
+            <View style={s.cardIdentity}>
+              <Text style={[s.cardTitle, { color: p.text }]}>{item.name}</Text>
+              <Text style={[s.cardMeta, { color: p.textMuted }]}>{item.accountName} · {item.currencyCode}{item.targetDate ? " · target " + item.targetDate : ""}</Text>
+            </View>
+          </View>
+
+          <View style={s.progressSection}>
+            <View style={s.moneyRow}>
+              <Text style={[s.current, { color: p.text }]}>{fmt(item.currentAmountMinor, item.currencyCode)}</Text>
+              <Text style={[s.target, { color: p.textMuted }]}>of {fmt(item.targetAmountMinor, item.currencyCode)}</Text>
+            </View>
+            <View style={[s.track, { backgroundColor: dark ? "#332B2B" : "#EEEFF2" }]}>
+              <View style={[s.fill, { width: Math.min(100, Math.round(item.progress * 100)) + "%", backgroundColor: p.income }]} />
+            </View>
+            <View style={s.progressFooter}>
+              <Text style={[s.remaining, { color: p.textMuted }]}>{fmt(item.remainingMinor, item.currencyCode)} remaining</Text>
+              <Pressable
+                onPress={() => { setError(""); setContributeGoal(item); }}
+                accessibilityRole="button"
+                accessibilityLabel={`Add contribution to ${item.name}`}
+                hitSlop={4}
+                style={({ pressed }) => [s.contributeButton, { borderColor: p.border, backgroundColor: pressed ? p.background : p.surface }]}
+              >
+                <MaterialCommunityIcons name="plus" size={16} color={p.primary} />
+                <Text style={[s.contribute, { color: p.primary }]}>Add contribution</Text>
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={s.actions}>
+            <Pressable
+              onPress={() => openEdit(item)}
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${item.name}`}
+              style={({ pressed }) => [s.actionButton, { borderColor: p.border, backgroundColor: pressed ? p.background : p.surface }]}
+            >
+              <MaterialCommunityIcons name="pencil-outline" size={19} color={p.primary} />
+              <Text style={[s.actionText, { color: p.text }]}>Edit</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => archive(item)}
+              accessibilityRole="button"
+              accessibilityLabel={`Archive ${item.name}`}
+              style={({ pressed }) => [s.actionButton, { borderColor: p.border, backgroundColor: pressed ? p.background : p.surface }]}
+            >
+              <MaterialCommunityIcons name="archive-outline" size={19} color={p.textMuted} />
+              <Text style={[s.actionText, { color: p.text }]}>Archive</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => void remove(item)}
+              accessibilityRole="button"
+              accessibilityLabel={`Delete ${item.name}`}
+              style={({ pressed }) => [s.actionButton, { borderColor: p.border, backgroundColor: pressed ? p.background : p.surface }]}
+            >
+              <MaterialCommunityIcons name="trash-can-outline" size={19} color={p.expense} />
+              <Text style={[s.actionText, { color: p.expense }]}>Delete</Text>
+            </Pressable>
+          </View>
         </View>)}
       </ScrollView>
     </View>
