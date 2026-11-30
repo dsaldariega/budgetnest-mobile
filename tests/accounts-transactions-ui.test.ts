@@ -12,7 +12,10 @@ test("accounts show per-currency totals without combining unlike currencies", ()
 });
 
 test("account actions are discoverable and account form uses shared controls", () => {
-  assert.match(accounts, /Edit \$\{account\.name\}/);
+  assert.match(accounts, /<CardOverflowMenu label=\{account\.name\} actions=\{/);
+  assert.match(accounts, /label: "Edit account"/);
+  assert.match(accounts, /label: account\.isArchived \? "Restore account" : "Archive account"/);
+  assert.match(accounts, /label: "Delete account"/);
   assert.match(accounts, /<TextField label="Account name"/);
   assert.match(accounts, /<ChipGroup/);
   assert.match(accounts, /<Button label=\{editing \? "Save changes" : "Save account"\}/);
