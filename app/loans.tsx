@@ -233,7 +233,7 @@ export default function LoansScreen() {
 const s = StyleSheet.create({
   safe:{flex:1},page: { flex: 1, paddingHorizontal: spacing.page, paddingTop: spacing.screenTop },header:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12,marginBottom:4},
   title: {fontSize: typography.screenTitle,fontWeight:"800",marginTop:4,flexShrink:1},add:{paddingHorizontal:17,paddingVertical:11,borderRadius:12},addText:{color:"#fff",fontWeight:"700"},
-  sub:{fontSize:14,lineHeight:21,marginTop:8,marginBottom:18},card:{borderWidth:1,borderRadius:radius.lg,padding:spacing.card},row:{flexDirection:"row",alignItems:"center",gap:10},
+  sub:{fontSize:14,lineHeight:21,marginTop:8,marginBottom:18},card:{borderWidth:1,borderRadius:radius.lg,padding:spacing.card},cardContent:{flex:1},cardActions:{alignItems:"flex-end",marginTop:spacing.sm},row:{flexDirection:"row",alignItems:"center",gap:10},
   cardTitle:{fontSize:15,fontWeight:"700"},status:{fontSize:11,fontWeight:"800",textTransform:"uppercase"},moneyRow:{flexDirection:"row",alignItems:"baseline",justifyContent:"space-between",marginTop:9},
   big:{fontSize:21,fontWeight:"800"},empty:{borderWidth:1,borderRadius:18,padding:22,alignItems:"center"},primary:{ minHeight: 48, padding: 15,borderRadius: radius.md,alignItems:"center",marginTop:18},
   primaryText:{color:"#fff",fontWeight:"700"},secondary:{padding:14,borderWidth:1,borderRadius: radius.md,alignItems:"center",marginTop:10},dangerButton:{padding:14,alignItems:"center",marginTop:8},

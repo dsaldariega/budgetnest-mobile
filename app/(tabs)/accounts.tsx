@@ -128,7 +128,6 @@ export default function AccountsScreen() {
     setCurrency(account.currencyCode);
     setOpening((account.openingBalanceMinor / 100).toFixed(2));
     setError("");
-    setSelected(null);
     setFormOpen(true);
   };
 
