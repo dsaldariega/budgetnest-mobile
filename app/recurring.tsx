@@ -45,15 +45,22 @@ export default function RecurringScreen(){
   <Pressable onPress={generate} style={[s.generate,{backgroundColor:p.primarySoft,borderColor:p.primary}]}><MaterialCommunityIcons name="play-circle-outline" size={21} color={p.primary}/><Text style={[s.generateText,{color:p.primary}]}>Generate entries due through today</Text><MaterialCommunityIcons name="chevron-right" size={20} color={p.primary}/></Pressable>
   <ScrollView contentContainerStyle={{gap:spacing.cardGap,paddingBottom:30}}>
    {rules.length===0?<View style={[s.empty,{backgroundColor:p.surface,borderColor:p.border}]}><MaterialCommunityIcons name="autorenew" size={34} color={p.primary}/><Text style={[s.cardTitle,{color:p.text,textAlign:"center",marginTop:10}]}>No recurring schedules yet</Text><Text style={{color:p.textMuted,textAlign:"center",lineHeight:19,marginTop:6}}>Add salary, rent, utilities, allowances, or any income and expense that repeats.</Text><Pressable onPress={()=>void openForm()} style={[s.primary,{backgroundColor:p.primary}]}><Text style={[s.primaryText,{color:p.onPrimary}]}>Create a schedule</Text></Pressable></View>:(rules ?? []).map(item=><View key={item.id} style={[s.card,{backgroundColor:p.surface,borderColor:p.border,opacity:item.isActive?1:0.68}]}>
-    <View style={s.cardTop}><View style={[s.iconBox,{backgroundColor:item.type==="income"?p.successSoft:p.warningSoft}]}><MaterialCommunityIcons name={item.type==="income"?"trending-up":"repeat"} size={21} color={item.type==="income"?p.income:p.warning}/></View><View style={{flex:1}}><Text style={[s.cardTitle,{color:p.text}]}>{item.name}</Text><Text style={[s.subText,{color:p.textMuted}]}>{item.type==="income"?"Income":"Expense"} · {repeatLabel(item.frequency,item.intervalCount)}</Text></View><Text style={[s.status,{color:item.isActive?p.success:p.textMuted}]}>{item.isActive?"Active":"Paused"}</Text></View>
-    <Text style={[s.amountText,{color:p.text}]}>{fmt(item.amountMinor,item.currencyCode)}</Text><View style={s.metaRow}><Text style={[s.meta,{color:p.textMuted}]}>{item.accountName} · {item.categoryName}</Text><Text style={[s.meta,{color:p.textMuted}]}>Next: {item.nextOccurrenceDate}</Text></View>{item.endDate?<Text style={[s.meta,{color:p.textMuted}]}>Ends {item.endDate}</Text>:null}
-    <View style={s.cardFooter}>
-      <Text style={[s.meta,{color:p.textMuted}]}>{item.generatedCount} generated transaction(s)</Text>
-      <CardOverflowMenu label={item.name} actions={[
-        { label: "Edit schedule", icon: "pencil-outline", onPress: () => void openForm(item) },
-        { label: item.isActive ? "Pause schedule" : "Resume schedule", icon: item.isActive ? "pause-circle-outline" : "play-circle-outline", onPress: () => void toggle(item) },
-        { label: "Delete schedule", icon: "trash-can-outline", destructive: true, onPress: () => remove(item) },
-      ]} />
+    <View style={s.cardTop}>
+      <View style={[s.iconBox,{backgroundColor:item.type==="income"?p.successSoft:p.warningSoft}]}><MaterialCommunityIcons name={item.type==="income"?"trending-up":"repeat"} size={21} color={item.type==="income"?p.income:p.warning}/></View>
+      <View style={{flex:1,minWidth:0}}><Text style={[s.cardTitle,{color:p.text}]} numberOfLines={1}>{item.name}</Text><Text style={[s.subText,{color:p.textMuted}]} numberOfLines={1}>{item.type==="income"?"Income":"Expense"} · {repeatLabel(item.frequency,item.intervalCount)}</Text></View>
+      <View style={s.cardHeaderActions}>
+        <Text style={[s.status,{color:item.isActive?p.success:p.textMuted}]}>{item.isActive?"Active":"Paused"}</Text>
+        <CardOverflowMenu label={item.name} actions={[
+          { label: "Edit schedule", icon: "pencil-outline", onPress: () => void openForm(item) },
+          { label: item.isActive ? "Pause schedule" : "Resume schedule", icon: item.isActive ? "pause-circle-outline" : "play-circle-outline", onPress: () => void toggle(item) },
+          { label: "Delete schedule", icon: "trash-can-outline", destructive: true, onPress: () => remove(item) },
+        ]} />
+      </View>
+    </View>
+    <Text style={[s.amountText,{color:p.text}]}>{fmt(item.amountMinor,item.currencyCode)}</Text>
+    <View style={s.metaRow}>
+      <Text style={[s.meta,{color:p.textMuted}]} numberOfLines={1}>{item.accountName} · {item.categoryName}</Text>
+      <Text style={[s.meta,{color:p.textMuted}]} numberOfLines={1}>Next: {item.nextOccurrenceDate}</Text>
     </View>
    </View>)}
   </ScrollView>
@@ -83,7 +90,7 @@ const s=StyleSheet.create({
  generate:{borderWidth:1,borderRadius: radius.md,padding:13,flexDirection:"row",alignItems:"center",gap:9,marginBottom:14},generateText:{flex:1,fontSize:12,fontWeight:"800"},
  card:{borderWidth:1,borderRadius:radius.lg,padding:spacing.card,gap:spacing.sm},cardTop:{flexDirection:"row",alignItems:"center",gap:10},iconBox:{width:40,height:40,borderRadius: radius.md,alignItems:"center",justifyContent:"center"},
  cardTitle:{fontSize:14,fontWeight:"900"},subText:{fontSize:11,marginTop:3},status:{fontSize:10,fontWeight:"800",textTransform:"uppercase"},amountText:{fontSize:21,fontWeight:"800"},
- metaRow:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",gap:5},meta:{fontSize:10},cardFooter:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:spacing.md,marginTop:spacing.sm},empty:{borderWidth:1,borderRadius:18,padding:22,alignItems:"center",marginTop:8},
+ metaRow:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",gap:5},meta:{fontSize:10},cardFooter:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:spacing.md,marginTop:spacing.sm},cardHeaderActions:{flexDirection:"row",alignItems:"center",gap:spacing.xs},empty:{borderWidth:1,borderRadius:18,padding:22,alignItems:"center",marginTop:8},
  primary:{ minHeight: 48, padding: spacing.card,borderRadius: radius.md,alignItems:"center",marginTop:16},primaryText:{color:"#fff",fontWeight:"700"},modal:{flex:1},form: { padding: spacing.page,paddingBottom:40},modalTitle:{flex:1,fontSize:22,fontWeight:"800"},
  label:{fontSize:13,fontWeight:"700",marginTop:16,marginBottom:8},chips:{flexDirection:"row",flexWrap:"wrap",gap:8},chip:{borderWidth:1,borderRadius:20,paddingHorizontal:12,paddingVertical:9},repeatRow:{flexDirection:"row",alignItems:"center",gap:7},intervalInput:{width:46,minHeight:38,borderWidth:1,borderRadius:11,paddingHorizontal:8,paddingVertical:8,textAlign:"center",fontSize:13,fontWeight:"800"},unitChip:{flex:1,minHeight:38,borderWidth:1,borderRadius:19,paddingHorizontal:5,paddingVertical:8,alignItems:"center",justifyContent:"center"},endToggle:{flexDirection:"row",alignItems:"center",gap:7,marginTop:14,paddingVertical:4},
  input:{borderWidth:1,borderRadius:12,paddingHorizontal:13,paddingVertical:12,fontSize:14},amountInput:{fontSize:21,fontWeight:"800"},error:{fontSize:12,marginTop:12}

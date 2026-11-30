@@ -146,16 +146,24 @@ export default function LoansScreen() {
         {loans.length === 0 ? <View style={[s.empty, { backgroundColor: p.surface, borderColor: p.border }]}><Text style={[s.cardTitle, { color: p.text }]}>No loans yet</Text><Text style={{ color: p.textMuted, marginTop: 6, textAlign: "center" }}>Add a loan, link an account, and set repayment dates.</Text><Pressable onPress={() => { resetForm(); setFormOpen(true); }} style={[s.primary, { backgroundColor: p.primary }]}><Text style={[s.primaryText, { color: p.onPrimary }]}>Add a loan</Text></Pressable></View> :
         (loans ?? []).map(loan => <View key={loan.id} style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
           <Pressable onPress={() => void openLoan(loan)} style={s.cardContent}>
-            <View style={s.row}><View style={{ flex: 1 }}><Text style={[s.cardTitle, { color: p.text }]}>{loan.name}</Text><Text style={{ color: p.textMuted, fontSize: 11, marginTop: 3 }}>Flat rate · {loan.monthlyInterestRateBps / 100}% monthly · {loan.accountName ?? "No account"}</Text></View><Text style={[s.status, { color: loan.status === "paid" ? p.success : loan.status === "paused" ? p.warning : p.primary }]}>{loan.status}</Text></View>
+            <View style={s.row}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[s.cardTitle, { color: p.text }]} numberOfLines={1}>{loan.name}</Text>
+                <Text style={{ color: p.textMuted, fontSize: 11, marginTop: 3 }} numberOfLines={1}>Flat rate · {loan.monthlyInterestRateBps / 100}% monthly · {loan.accountName ?? "No account"}</Text>
+              </View>
+              <View style={s.cardHeaderActions}>
+                <Text style={[s.status, { color: loan.status === "paid" ? p.success : loan.status === "paused" ? p.warning : p.primary }]}>{loan.status}</Text>
+                <CardOverflowMenu label={loan.name} actions={[
+                  { label: "Edit loan", icon: "pencil-outline", onPress: () => openEdit(loan) },
+                  ...(loan.status !== "paid" ? [{ label: loan.status === "active" ? "Pause loan" : "Resume loan", icon: loan.status === "active" ? "pause-circle-outline" : "play-circle-outline", onPress: () => void togglePause(loan) } as const] : []),
+                  { label: "Delete loan and history", icon: "trash-can-outline", destructive: true, onPress: () => deleteLoan(loan) },
+                ]} />
+              </View>
+            </View>
             <View style={s.moneyRow}><Text style={[s.big, { color: p.text }]}>{fmt(loan.remainingMinor, loan.currencyCode)}</Text><Text style={{ color: p.textMuted, fontSize: 11 }}>remaining</Text></View>
             <View style={s.moneyRow}><Text style={{ color: p.textMuted, fontSize: 12 }}>Monthly estimate</Text><Text style={{ color: p.text, fontWeight: "700" }}>{fmt(loan.scheduledPaymentMinor, loan.currencyCode)}</Text></View>
             <View style={s.moneyRow}><Text style={{ color: p.textMuted, fontSize: 12 }}>End date</Text><Text style={{ color: p.text, fontWeight: "700" }}>{loan.dueDate}</Text></View>
           </Pressable>
-          <View style={s.cardActions}><CardOverflowMenu label={loan.name} actions={[
-            { label: "Edit loan", icon: "pencil-outline", onPress: () => openEdit(loan) },
-            ...(loan.status !== "paid" ? [{ label: loan.status === "active" ? "Pause loan" : "Resume loan", icon: loan.status === "active" ? "pause-circle-outline" : "play-circle-outline", onPress: () => void togglePause(loan) } as const] : []),
-            { label: "Delete loan and history", icon: "trash-can-outline", destructive: true, onPress: () => deleteLoan(loan) },
-          ]} /></View>
         </View>)}
       </ScrollView>
     </View>
@@ -233,7 +241,7 @@ export default function LoansScreen() {
 const s = StyleSheet.create({
   safe:{flex:1},page: { flex: 1, paddingHorizontal: spacing.page, paddingTop: spacing.screenTop },header:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12,marginBottom:4},
   title: {fontSize: typography.screenTitle,fontWeight:"800",marginTop:4,flexShrink:1},add:{paddingHorizontal:17,paddingVertical:11,borderRadius:12},addText:{color:"#fff",fontWeight:"700"},
-  sub:{fontSize:14,lineHeight:21,marginTop:8,marginBottom:18},card:{borderWidth:1,borderRadius:radius.lg,padding:spacing.card},cardContent:{flex:1},cardActions:{alignItems:"flex-end",marginTop:spacing.sm},row:{flexDirection:"row",alignItems:"center",gap:10},
+  sub:{fontSize:14,lineHeight:21,marginTop:8,marginBottom:18},card:{borderWidth:1,borderRadius:radius.lg,padding:spacing.card},cardContent:{flex:1},cardActions:{alignItems:"flex-end",marginTop:spacing.sm},cardHeaderActions:{flexDirection:"row",alignItems:"center",gap:spacing.xs},row:{flexDirection:"row",alignItems:"center",gap:10},
   cardTitle:{fontSize:15,fontWeight:"700"},status:{fontSize:11,fontWeight:"800",textTransform:"uppercase"},moneyRow:{flexDirection:"row",alignItems:"baseline",justifyContent:"space-between",marginTop:9},
   big:{fontSize:21,fontWeight:"800"},empty:{borderWidth:1,borderRadius:18,padding:22,alignItems:"center"},primary:{ minHeight: 48, padding: 15,borderRadius: radius.md,alignItems:"center",marginTop:18},
   primaryText:{color:"#fff",fontWeight:"700"},secondary:{padding:14,borderWidth:1,borderRadius: radius.md,alignItems:"center",marginTop:10},dangerButton:{padding:14,alignItems:"center",marginTop:8},

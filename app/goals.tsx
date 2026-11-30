@@ -95,9 +95,14 @@ export default function GoalsScreen() {
         items.map(item => <View key={item.id} style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
           <View style={s.cardHeader}>
             <View style={s.cardIdentity}>
-              <Text style={[s.cardTitle, { color: p.text }]}>{item.name}</Text>
-              <Text style={[s.cardMeta, { color: p.textMuted }]}>{item.accountName} · {item.currencyCode}{item.targetDate ? " · target " + item.targetDate : ""}</Text>
+              <Text style={[s.cardTitle, { color: p.text }]} numberOfLines={1}>{item.name}</Text>
+              <Text style={[s.cardMeta, { color: p.textMuted }]} numberOfLines={1}>{item.accountName} · {item.currencyCode}{item.targetDate ? " · target " + item.targetDate : ""}</Text>
             </View>
+            <CardOverflowMenu label={item.name} actions={[
+              { label: "Edit goal", icon: "pencil-outline", onPress: () => openEdit(item) },
+              { label: "Archive goal", icon: "archive-outline", onPress: () => archive(item) },
+              { label: "Delete goal", icon: "trash-can-outline", destructive: true, onPress: () => void remove(item) },
+            ]} />
           </View>
 
           <View style={s.progressSection}>
@@ -123,13 +128,6 @@ export default function GoalsScreen() {
             </View>
           </View>
 
-          <View style={s.cardActionRow}>
-            <CardOverflowMenu label={item.name} actions={[
-              { label: "Edit goal", icon: "pencil-outline", onPress: () => openEdit(item) },
-              { label: "Archive goal", icon: "archive-outline", onPress: () => archive(item) },
-              { label: "Delete goal", icon: "trash-can-outline", destructive: true, onPress: () => void remove(item) },
-            ]} />
-          </View>
         </View>)}
       </ScrollView>
     </View>

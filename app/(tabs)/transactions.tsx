@@ -237,12 +237,25 @@ export default function TransactionsScreen() {
             const prefix = historyAmountPrefix(item.kind);
             const editable = (item.kind === "income" || item.kind === "expense" || item.kind === "transfer") && !isLinkedTransactionId(item.id);
             return <Pressable key={item.kind + "-" + item.id} onPress={() => setSelected(item)} style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
-              <View style={s.itemRow}><View style={[s.dot, { backgroundColor: kindColor(item.kind, p) }]} /><View style={{ flex: 1 }}><Text style={[s.itemTitle, { color: p.text }]} numberOfLines={1}>{item.title}</Text><Text style={{ color: p.textMuted, fontSize: 11, marginTop: 4 }} numberOfLines={1}>{historyKindLabel(item.kind)} · {item.subtitle}</Text></View><Text style={{ fontWeight: "800", fontSize: 12, color: item.kind === "income" ? p.income : item.kind === "expense" ? p.expense : p.text }}>{prefix}{fmt(item.amountMinor, item.currencyCode)}</Text></View>
-              <View style={s.bottom}><Text style={{ color: p.textMuted, fontSize: 11 }}>{item.occurredAt.slice(0,10)}</Text><Text style={{ color: p.textMuted, fontSize: 11 }}>{item.accountName ?? "No account"}</Text></View>
-              {editable ? <View style={s.cardActions}><CardOverflowMenu label={item.title} actions={[
-                { label: "Edit transaction", icon: "pencil-outline", onPress: () => void openEdit(item) },
-                { label: "Delete transaction", icon: "trash-can-outline", destructive: true, onPress: () => remove(item) },
-              ]} /></View> : null}
+              <View style={s.itemRow}>
+                <View style={[s.dot, { backgroundColor: kindColor(item.kind, p) }]} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[s.itemTitle, { color: p.text }]} numberOfLines={1}>{item.title}</Text>
+                  <Text style={{ color: p.textMuted, fontSize: 11, marginTop: 4 }} numberOfLines={1}>{historyKindLabel(item.kind)} · {item.subtitle}</Text>
+                </View>
+                {editable ? <CardOverflowMenu label={item.title} actions={[
+                  { label: "Edit transaction", icon: "pencil-outline", onPress: () => void openEdit(item) },
+                  { label: "Delete transaction", icon: "trash-can-outline", destructive: true, onPress: () => remove(item) },
+                ]} /> : null}
+              </View>
+              <View style={s.bottom}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontWeight: "800", fontSize: 15, color: item.kind === "income" ? p.income : item.kind === "expense" ? p.expense : p.text }}>
+                    {prefix}{fmt(item.amountMinor, item.currencyCode)}
+                  </Text>
+                  <Text style={{ color: p.textMuted, fontSize: 11, marginTop: 3 }}>{item.accountName ?? "No account"} · {item.occurredAt.slice(0,10)}</Text>
+                </View>
+              </View>
             </Pressable>;
           })}
         </ScrollView>
