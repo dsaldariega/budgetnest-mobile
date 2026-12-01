@@ -100,6 +100,16 @@ export function createSubscriptionRepository(db: SQLiteDatabase) {
       if (!account || account.is_archived) throw new Error("Choose an active account.");
       const category = await db.getFirstAsync<{ type: string }>("SELECT type FROM categories WHERE id = ?", input.categoryId);
       if (!category || category.type !== "expense") throw new Error("Choose an expense category.");
+      const paymentCount = await db.getFirstAsync<{ count: number }>(
+        "SELECT COUNT(*) AS count FROM subscription_payments WHERE subscription_id = ?", input.id,
+      );
+      if ((paymentCount?.count ?? 0) > 0) {
+        const current = await getSubscriptionRow(db, input.id);
+        if (!current) throw new Error("Subscription was not found.");
+        if (current.account_id !== input.accountId || current.category_id !== input.categoryId) {
+          throw new Error("Linked account and category cannot be changed after payments have been recorded.");
+        }
+      }
       const result = await db.runAsync(
         "UPDATE subscriptions SET name=?, amount_minor=?, billing_cycle=?, next_billing_date=?, account_id=?, category_id=?, updated_at=? WHERE id=?",
         input.name.trim(), input.amountMinor, input.billingCycle, input.nextBillingDate, input.accountId, input.categoryId, new Date().toISOString(), input.id,
@@ -125,6 +135,12 @@ export function createSubscriptionRepository(db: SQLiteDatabase) {
           "VALUES (?, ?, ?, ?, ?, ?, ?)",
           input.id, input.subscriptionId, input.amountMinor, billingDate,
           now, input.notes?.trim() || null, now,
+        );
+        await db.runAsync(
+          "INSERT INTO transactions (id, account_id, category_id, transfer_group_id, transfer_direction, type, amount_minor, description, notes, occurred_at, created_at, updated_at) " +
+          "VALUES (?, ?, ?, NULL, NULL, 'expense', ?, ?, ?, ?, ?, ?)",
+          "subscription-payment-" + input.id, subscription.account_id, subscription.category_id, input.amountMinor,
+          "Subscription payment: " + subscription.name, input.notes?.trim() || null, billingDate, now, now,
         );
         const updated = await db.runAsync(
           "UPDATE subscriptions SET next_billing_date = ?, updated_at = ? WHERE id = ? AND is_active = 1 AND next_billing_date = ?",
@@ -156,6 +172,7 @@ export function createSubscriptionRepository(db: SQLiteDatabase) {
 
         const deleted = await db.runAsync("DELETE FROM subscription_payments WHERE id = ?", id);
         if (deleted.changes !== 1) throw new Error("Payment was not found.");
+        await db.runAsync("UPDATE transactions SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL", now, now, "subscription-payment-" + id);
 
         if (shouldRollback) {
           await db.runAsync(
@@ -187,6 +204,10 @@ export function createSubscriptionRepository(db: SQLiteDatabase) {
       if (!subscription) throw new Error("Subscription was not found.");
       await db.withTransactionAsync(async () => {
         const now = new Date().toISOString();
+        const payments = await db.getAllAsync<{ id: string }>("SELECT id FROM subscription_payments WHERE subscription_id = ?", id);
+        for (const payment of payments) {
+          await db.runAsync("UPDATE transactions SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL", now, now, "subscription-payment-" + payment.id);
+        }
         await db.runAsync("DELETE FROM subscription_payments WHERE subscription_id = ?", id);
         const result = await db.runAsync("DELETE FROM subscriptions WHERE id = ?", id);
         if (result.changes === 0) throw new Error("Subscription was not found.");
