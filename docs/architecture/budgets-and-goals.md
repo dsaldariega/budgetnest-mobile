@@ -12,3 +12,13 @@ Savings goals are tied to an account for organizational context. Contributions a
 
 ## Scope
 Phase 6 intentionally keeps budgets and goals local. Backup/restore and cloud integrations remain later phases.
+
+
+## Linked cash-flow behavior
+Budgets remain tracking rules: their category and account determine which existing expense transactions count toward the budget, but creating or editing a budget does not change an account balance.
+
+Savings goal contributions are real cash movements. Each contribution creates a linked savings expense transaction on the goal's account. The linked transaction is hidden from the normal Transactions and unified History lists because the goal contribution already appears in the dedicated savings history.
+
+Loan cash flow is also linked to the selected account. Creating a loan records the principal as loan income on that account; recording a repayment records a loan-payment expense on the same account. Deleting the loan or a repayment removes the corresponding linked cash-flow transaction.
+
+Subscription payments create linked expense transactions using the subscription's account and expense category. Deleting a payment removes the linked transaction. Once payments exist, the subscription's linked account and category cannot be changed so historical cash flow cannot silently move between accounts or categories.
