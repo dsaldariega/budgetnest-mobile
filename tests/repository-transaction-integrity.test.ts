@@ -181,6 +181,7 @@ describe("repository transaction integrity", () => {
     assert.match(transactionSource, /export function isLinkedTransactionId/);
     assert.match(transactionSource, /id\.startsWith\("loan-"\)/);
     assert.match(transactionSource, /id\.startsWith\("subscription-payment-"\)/);
+    assert.match(transactionSource, /id\.startsWith\("goal-contribution-"\)/);
   });
 
   it("protects linked loan and subscription transactions from direct edits and deletes", () => {
@@ -197,15 +198,15 @@ describe("repository transaction integrity", () => {
     const subscriptionSource = readSource("../src/database/repositories/subscription-repository.ts");
     const goalSource = readSource("../src/database/repositories/goal-repository.ts");
 
-    assert.match(loanSource, /"loan-" \\+ input\\.id/);
-    assert.match(loanSource, /"loan-payment-" \\+ input\\.id/);
+    assert.match(loanSource, /"loan-" \+ input\.id/);
+    assert.match(loanSource, /"loan-payment-" \+ input\.id/);
     assert.match(loanSource, /cat-income-loan/);
     assert.match(loanSource, /cat-expense-loan-payment/);
 
-    assert.match(subscriptionSource, /"subscription-payment-" \\+ input\\.id/);
+    assert.match(subscriptionSource, /"subscription-payment-" \+ input\.id/);
     assert.match(subscriptionSource, /UPDATE transactions SET deleted_at/);
 
-    assert.match(goalSource, /"goal-contribution-" \\+ input\\.id/);
+    assert.match(goalSource, /"goal-contribution-" \+ input\.id/);
     assert.match(goalSource, /cat-expense-savings/);
 
     const transactionSource = readSource("../src/database/repositories/transaction-repository.ts");
