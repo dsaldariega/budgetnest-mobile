@@ -8,7 +8,7 @@ Supported periods are weekly, monthly, yearly, and custom. Weekly periods repeat
 Budget spending never counts income or transfers.
 
 ## Savings goals
-Savings goals are tied to an account for organizational context. Contributions are stored separately in goal_contributions and increase goal progress without creating a normal account transaction. Legacy direct goal balances are preserved through legacy_current_amount_minor; new contributions are added on top for compatibility.
+Savings goals are tied to an account for organizational context. Contributions are stored in goal_contributions and also create a linked savings expense transaction on the goal's account so the account balance reflects the cash movement. Legacy direct goal balances are preserved through legacy_current_amount_minor; new contributions are added on top for compatibility.
 
 ## Scope
 Phase 6 intentionally keeps budgets and goals local. Backup/restore and cloud integrations remain later phases.
