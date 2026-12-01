@@ -20,6 +20,8 @@ When the user chooses a backup feature, BudgetNest requests the narrow Google Dr
 
 The app uses the existing versioned JSON backup format. Google Drive is only a transport/storage destination; SQLite remains the source of truth.
 
+**Current security limitation:** this backup is not end-to-end encrypted. Its checksum detects accidental corruption but does not protect confidentiality or prove authenticity. Do not treat the existing Drive backup as a confidential encrypted backup. Encryption and recovery must be implemented before that claim is made.
+
 ### Google configuration
 
 The project uses the react-native-nitro-google-signin Expo config plugin.
@@ -53,3 +55,19 @@ EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=YOUR_WEB_CLIENT_ID
 The `GOOGLE_IOS_URL_SCHEME` value is the reversed iOS OAuth client ID (the `REVERSED_CLIENT_ID` value). The Google config plugin is intentionally omitted while this value is not configured, so normal Expo config checks and local development do not fail before Google native credentials are ready.
 
 Do not commit the real `.env` file or OAuth secrets/credentials to Git.
+
+## Approved encrypted synchronization target
+
+The target extends backup into optional user-owned synchronization:
+- Automatic synchronization when Drive and network access are available.
+- Manual Sync remains available.
+- Immutable encrypted change batches and encrypted snapshots stored in the user's Drive app-data area.
+- AES-256-GCM envelope encryption with a random data-encryption key.
+- Both a user-created recovery passphrase and optional downloadable recovery-key file independently protect the same data-encryption key.
+- The recovery-key file is generated locally and is not automatically uploaded to Drive.
+- No plaintext financial records or recovery secrets are sent to a BudgetNest-operated backend.
+- Disconnecting Drive never deletes local data.
+
+See [Cross-platform data, encryption, and synchronization](cross-platform-sync.md) for the complete target design.
+
+Do not commit real .env files, OAuth secrets, service configuration files, or recovery secrets to Git.

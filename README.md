@@ -61,3 +61,11 @@ On Windows PowerShell, use `npm.cmd run check` if script execution policy blocks
 - Existing BudgetNest web behavior and visual design are references; mobile gets touch-first layouts.
 
 See [Project structure](docs/PROJECT_STRUCTURE.md) and [Architecture decisions](docs/architecture/README.md).
+
+## Cross-platform synchronization direction
+
+The approved target keeps SQLite as the mobile source of truth and uses IndexedDB on web. Google Drive is optional user-owned storage for encrypted snapshots and synchronization batches, not a database. Automatic sync will be available with a manual Sync action. Recovery will support both a user-created passphrase and an optional downloadable recovery-key file.
+
+The current mobile Google Drive backup is **not end-to-end encrypted**. The encryption, recovery, and synchronization design is documented but not yet implemented. Do not treat the existing cloud backup as a confidential encrypted backup.
+
+See [Cross-platform data, encryption, and synchronization](docs/architecture/cross-platform-sync.md).
