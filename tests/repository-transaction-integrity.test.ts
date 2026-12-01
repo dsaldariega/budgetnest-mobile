@@ -210,9 +210,9 @@ describe("repository transaction integrity", () => {
     assert.match(goalSource, /cat-expense-savings/);
 
     const transactionSource = readSource("../src/database/repositories/transaction-repository.ts");
-    assert.match(transactionSource, /t\\.id NOT LIKE 'loan-%'/);
-    assert.match(transactionSource, /t\\.id NOT LIKE 'subscription-payment-%'/);
-    assert.match(transactionSource, /t\\.id NOT LIKE 'goal-contribution-%'/);
+    assert.match(transactionSource, /t\.id NOT LIKE 'loan-%'/);
+    assert.match(transactionSource, /t\.id NOT LIKE 'subscription-payment-%'/);
+    assert.match(transactionSource, /t\.id NOT LIKE 'goal-contribution-%'/);
   });
 
 });
