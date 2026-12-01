@@ -171,11 +171,12 @@ describe("repository transaction integrity", () => {
     assert.doesNotMatch(deletion, /DELETE FROM activity_logs/);
   });
 
-  it("excludes linked loan and subscription payment transactions from unified history", () => {
+  it("excludes linked commitment transactions from unified history", () => {
     const historySource = readSource("../src/database/repositories/history-repository.ts");
     const transactionSource = readSource("../src/database/repositories/transaction-repository.ts");
 
-    assert.match(historySource, /t\.id NOT LIKE 'loan-payment-%'/);
+    assert.match(historySource, /t\.id NOT LIKE 'loan-%'/);
+    assert.match(historySource, /t\.id NOT LIKE 'goal-contribution-%'/);
     assert.match(historySource, /t\.id NOT LIKE 'subscription-payment-%'/);
     assert.match(transactionSource, /export function isLinkedTransactionId/);
     assert.match(transactionSource, /id\.startsWith\("loan-"\)/);
