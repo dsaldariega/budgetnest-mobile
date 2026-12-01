@@ -8,7 +8,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "node scripts/run-tests.mjs",
     "test:runtime": "expo export --platform android --output-dir .expo-runtime-test",
     "check": "npm run typecheck && npm test && npm run test:runtime && npm run doctor",
     "doctor": "npx expo-doctor"
