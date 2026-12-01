@@ -139,7 +139,7 @@ export default function SubscriptionsScreen() {
   return <SafeAreaView style={[s.safe, { backgroundColor: p.background }]} edges={["top","left","right"]}>
     <View style={s.page}>
       <View style={s.header}><ScreenBackButton backgroundColor={p.surface} borderColor={p.border} color={p.text}/><View style={{flex:1,minWidth:0}}><Text style={{color:p.primary,fontSize:11,fontWeight:"800",letterSpacing:1}}>RECURRING EXPENSES</Text><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.title,{color:p.text}]}>Subscriptions</Text></View>{items.length>0?<Pressable onPress={()=>{reset();setFormOpen(true)}} style={[s.add,{backgroundColor:p.primary}]}><Text style={[s.addText, { color: p.onPrimary }]}>+ Add</Text></Pressable>:null}</View>
-      <Text style={[s.sub,{color:p.textMuted}]}>Track services and memberships and their billing history. Payments are recorded separately and don't change account balances.</Text>
+      <Text style={[s.sub,{color:p.textMuted}]}>Track services and memberships and their billing history. Payments are recorded in billing history and deducted from the linked account.</Text>
       <ScrollView contentContainerStyle={{gap:spacing.cardGap,paddingBottom:30}}>
         {items.length===0?<View style={[s.empty,{backgroundColor:p.surface,borderColor:p.border}]}><Text style={[s.cardTitle,{color:p.text}]}>No subscriptions yet</Text><Text style={{color:p.textMuted,marginTop:6,textAlign:"center"}}>Track services and memberships with their billing dates and payments.</Text><Pressable onPress={()=>{reset();setFormOpen(true)}} style={[s.primary,{backgroundColor:p.primary}]}><Text style={[s.primaryText, { color: p.onPrimary }]}>Add a subscription</Text></Pressable></View>:
         (items ?? []).map(item=><View key={item.id} style={[s.card,{backgroundColor:p.surface,borderColor:p.border,opacity:item.isActive?1:0.7}]}>
@@ -202,7 +202,7 @@ export default function SubscriptionsScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <SafeAreaView style={[s.modal,{backgroundColor:p.background}]}><ScrollView contentContainerStyle={s.form} keyboardShouldPersistTaps="handled">
         <View style={s.header}><Text style={[s.modalTitle,{color:p.text}]}>Record payment</Text><Pressable onPress={()=>setPaymentOpen(false)}><MaterialCommunityIcons name="close" size={23} color={p.textMuted} /></Pressable></View>
-        <Text style={[s.context,{color:p.textMuted}]}>This records the payment and moves the next billing date forward. To change an account balance, also add an expense transaction.</Text>
+        <Text style={[s.context,{color:p.textMuted}]}>This records the payment, deducts it from the linked account, and moves the next billing date forward.</Text>
         <Text style={[s.label,{color:p.text}]}>Payment amount *</Text><TextInput value={paymentAmount} onChangeText={setPaymentAmount} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={p.textMuted} style={[s.input,s.amount,{color:p.text,backgroundColor:p.surface,borderColor:p.border}]}/>
         <Text style={[s.label,{color:p.text}]}>Note (optional)</Text><TextInput value={paymentNote} onChangeText={setPaymentNote} placeholder="Optional note" placeholderTextColor={p.textMuted} style={[s.input,{color:p.text,backgroundColor:p.surface,borderColor:p.border}]}/>
         {error?<Text style={[s.error, { color: p.expense }]}>{error}</Text>:null}
