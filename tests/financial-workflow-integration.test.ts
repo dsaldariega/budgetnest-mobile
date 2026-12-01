@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { migrateDatabase } from "../src/database/migrations";
 import { createAccountRepository } from "../src/database/repositories/account-repository";
 import { createLoanRepository } from "../src/database/repositories/loan-repository";
+import { createGoalRepository } from "../src/database/repositories/goal-repository";
 import { createRecurringRepository } from "../src/database/repositories/recurring-repository";
 import { createSubscriptionRepository } from "../src/database/repositories/subscription-repository";
 import { createTransactionRepository } from "../src/database/repositories/transaction-repository";
@@ -111,7 +112,9 @@ describe("financial workflow integration", () => {
         "SELECT COUNT(*) AS count FROM transactions WHERE id = ?",
         "loan-loan-1",
       );
-      assert.equal(loanTransactionCount?.count, 0);
+      assert.equal(loanTransactionCount?.count, 1);
+      let cash = (await createAccountRepository(db as never).listAll()).find(account => account.id === "cash");
+      assert.equal(cash?.balanceMinor, 110_000);
 
       await db.runAsync(
         "INSERT INTO loan_payments (id, loan_id, amount_minor, interest_paid_minor, principal_paid_minor, payment_date, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -178,9 +181,9 @@ describe("financial workflow integration", () => {
         100_000,
       );
 
-      const cash = (await createAccountRepository(db as never).listAll())
+      cash = (await createAccountRepository(db as never).listAll())
         .find(account => account.id === "cash");
-      assert.equal(cash?.balanceMinor, 10_000);
+      assert.equal(cash?.balanceMinor, -10_000);
     });
   });
 
@@ -205,6 +208,8 @@ describe("financial workflow integration", () => {
 
       let subscription = (await subscriptions.list())[0];
       assert.equal(subscription.nextBillingDate, "2026-02-28");
+      let cash = (await createAccountRepository(db as never).listAll()).find(account => account.id === "cash");
+      assert.equal(cash?.balanceMinor, 7_500);
       await subscriptions.deletePayment("subscription-payment-1");
       subscription = (await subscriptions.list())[0];
       assert.equal(subscription.nextBillingDate, "2026-01-31");
@@ -222,9 +227,41 @@ describe("financial workflow integration", () => {
       );
       assert.equal(paymentTransactionCount?.count, 0);
 
-      const cash = (await createAccountRepository(db as never).listAll())
+      cash = (await createAccountRepository(db as never).listAll())
         .find(account => account.id === "cash");
       assert.equal(cash?.balanceMinor, 10_000);
+    });
+  });
+
+  it("records savings contributions as linked account expenses", async () => {
+    await withDatabase(async db => {
+      const goals = createGoalRepository(db as never);
+      await goals.create({
+        id: "goal-1",
+        name: "Emergency fund",
+        targetAmountMinor: 50_000,
+        accountId: "cash",
+      });
+      await goals.addContribution({
+        id: "contribution-1",
+        goalId: "goal-1",
+        amountMinor: 5_000,
+        contributedAt: "2026-01-10",
+        note: "First contribution",
+      });
+
+      const transaction = await db.getFirstAsync<{ type: string; account_id: string; category_id: string; amount_minor: number; deleted_at: string | null }>(
+        "SELECT type, account_id, category_id, amount_minor, deleted_at FROM transactions WHERE id = ?",
+        "goal-contribution-contribution-1",
+      );
+      assert.equal(transaction?.type, "expense");
+      assert.equal(transaction?.account_id, "cash");
+      assert.equal(transaction?.category_id, "cat-expense-savings");
+      assert.equal(transaction?.amount_minor, 5_000);
+      assert.equal(transaction?.deleted_at, null);
+
+      const cash = (await createAccountRepository(db as never).listAll()).find(account => account.id === "cash");
+      assert.equal(cash?.balanceMinor, 5_000);
     });
   });
 
