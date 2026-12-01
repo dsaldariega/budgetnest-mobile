@@ -1,5 +1,5 @@
 import { useAppTheme } from "@/theme/use-app-theme";
-import { spacing, typography, radius } from "@/theme/tokens";
+import { spacing, typography, radius, controlSize } from "@/theme/tokens";
 import { useCallback, useState } from "react";
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useFocusEffect } from "expo-router";
@@ -78,8 +78,8 @@ export default function BudgetsScreen() {
       <ScrollView contentContainerStyle={{gap:spacing.cardGap,paddingBottom:30}}>
         {items.length===0?<EmptyState icon="chart-donut" title="No budgets yet" message="Create a weekly, monthly, or yearly spending limit." actionLabel="Create a budget" onAction={()=>{reset();setOpen(true)}} palette={p} dark={dark} />:
         (items ?? []).map(item=><View key={item.id} style={[s.card,{backgroundColor:p.surface,borderColor:p.border}]}>
-          <View style={s.row}>
-            <View style={{flex:1}}><Text style={[s.cardTitle,{color:p.text}]}>{item.name}</Text><Text style={{color:p.textMuted,fontSize:11,marginTop:3}}>{item.categoryName} · {item.accountName} · {item.period}</Text></View>
+          <View style={s.cardHeader}>
+            <View style={{flex:1,minWidth:0}}><Text style={[s.cardTitle,{color:p.text}]} numberOfLines={1}>{item.name}</Text><Text style={{color:p.textMuted,fontSize:11,marginTop:3}}>{item.categoryName} · {item.accountName} · {item.period}</Text></View>
             <CardOverflowMenu label={item.name} actions={[
               { label: "Edit budget", icon: "pencil-outline", onPress: () => openEdit(item) },
               { label: "Delete budget", icon: "trash-can-outline", destructive: true, onPress: () => remove(item) },
@@ -110,7 +110,7 @@ export default function BudgetsScreen() {
 }
 const s=StyleSheet.create({
  safe:{flex:1},page: { flex: 1, paddingHorizontal: spacing.page, paddingTop: spacing.screenTop },header:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12},title: {fontSize: typography.screenTitle,fontWeight:"800",marginTop:4,flexShrink:1},add:{paddingHorizontal:17,paddingVertical:11,borderRadius:12},addText:{color:"#fff",fontWeight:"700"},
- sub:{fontSize:14,lineHeight:21,marginTop:8,marginBottom:18},card:{borderWidth:1,borderRadius:radius.lg,padding:spacing.card},row:{flexDirection:"row",alignItems:"center",gap:10},rowActions:{flexDirection:"row",alignItems:"center",gap:14},cardTitle:{fontSize:15,fontWeight:"700"},delete:{fontSize:12,fontWeight:"700"},
+ sub:{fontSize:14,lineHeight:21,marginTop:8,marginBottom:18},card:{borderWidth:1,borderRadius:radius.lg,padding:spacing.card},cardHeader:{flexDirection:"row",alignItems:"center",gap:spacing.md,minHeight:controlSize.iconButton},row:{flexDirection:"row",alignItems:"center",gap:10},rowActions:{flexDirection:"row",alignItems:"center",gap:14},cardTitle:{fontSize:15,fontWeight:"700"},delete:{fontSize:12,fontWeight:"700"},
  moneyRow:{flexDirection:"row",alignItems:"baseline",justifyContent:"space-between",marginBottom:8},progressFooter:{marginTop:spacing.sm},spent:{fontSize:20,fontWeight:"800"},track:{height:8,borderRadius:8,overflow:"hidden"},fill:{height:8,borderRadius:8},empty:{borderWidth:1,borderRadius:18,padding:22,alignItems:"center"},primary:{ minHeight: 48, padding: 15,borderRadius: radius.md,alignItems:"center",marginTop:18},primaryText:{color:"#fff",fontWeight:"700"},
  modal:{flex:1},form: { padding: spacing.page,paddingBottom:40},modalTitle:{fontSize:22,fontWeight:"900"},label:{fontSize:13,fontWeight:"700",marginTop:17,marginBottom:8},chips:{flexDirection:"row",flexWrap:"wrap",gap:8},chip:{borderWidth:1,borderRadius:20,paddingHorizontal:13,paddingVertical:10},input:{borderWidth:1,borderRadius:12,paddingHorizontal:14,paddingVertical:12,fontSize:14},amount:{fontSize:22,fontWeight:"800"},error:{fontSize:13,marginTop:12}
 });

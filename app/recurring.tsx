@@ -1,5 +1,5 @@
 import { useAppTheme } from "@/theme/use-app-theme";
-import { spacing, typography, radius } from "@/theme/tokens";
+import { spacing, typography, radius, controlSize } from "@/theme/tokens";
 import { useCallback, useState } from "react";
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -88,7 +88,7 @@ const s=StyleSheet.create({
  add:{flexDirection:"row",alignItems:"center",gap:4,paddingHorizontal:14,paddingVertical:10,borderRadius:12},addText:{color:"#fff",fontWeight:"700"},
  info:{borderWidth:1,borderRadius:15,padding:13,flexDirection:"row",alignItems:"center",gap:10,marginBottom:10},infoText:{flex:1,fontSize:11,lineHeight:17},
  generate:{borderWidth:1,borderRadius: radius.md,padding:13,flexDirection:"row",alignItems:"center",gap:9,marginBottom:14},generateText:{flex:1,fontSize:12,fontWeight:"800"},
- card:{borderWidth:1,borderRadius:radius.lg,padding:spacing.card,gap:spacing.sm},cardTop:{flexDirection:"row",alignItems:"center",gap:10},iconBox:{width:40,height:40,borderRadius: radius.md,alignItems:"center",justifyContent:"center"},
+ card:{borderWidth:1,borderRadius:radius.lg,padding:spacing.card,gap:spacing.sm},cardTop:{flexDirection:"row",alignItems:"center",gap:spacing.md,minHeight:controlSize.iconButton},iconBox:{width:40,height:40,borderRadius: radius.md,alignItems:"center",justifyContent:"center"},
  cardTitle:{fontSize:14,fontWeight:"900"},subText:{fontSize:11,marginTop:3},status:{fontSize:10,fontWeight:"800",textTransform:"uppercase"},amountText:{fontSize:21,fontWeight:"800"},
  metaRow:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",gap:5},meta:{fontSize:10},cardFooter:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:spacing.md,marginTop:spacing.sm},cardHeaderActions:{flexDirection:"row",alignItems:"center",gap:spacing.xs},empty:{borderWidth:1,borderRadius:18,padding:22,alignItems:"center",marginTop:8},
  primary:{ minHeight: 48, padding: spacing.card,borderRadius: radius.md,alignItems:"center",marginTop:16},primaryText:{color:"#fff",fontWeight:"700"},modal:{flex:1},form: { padding: spacing.page,paddingBottom:40},modalTitle:{flex:1,fontSize:22,fontWeight:"800"},

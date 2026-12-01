@@ -120,7 +120,7 @@ export default function GoalsScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`Add contribution to ${item.name}`}
                 hitSlop={4}
-                style={({ pressed }) => [s.contributeButton, { borderColor: p.border, backgroundColor: pressed ? p.background : p.surface }]}
+                style={({ pressed }) => [s.contributeButton, { borderColor: p.primarySoft, backgroundColor: p.primarySoft, opacity: pressed ? 0.72 : 1 }]}
               >
                 <MaterialCommunityIcons name="plus" size={16} color={p.primary} />
                 <Text style={[s.contribute, { color: p.primary }]}>Add contribution</Text>
@@ -161,7 +161,7 @@ const s = StyleSheet.create({
   addText: { color: "#fff", fontWeight: "700" },
   sub: { fontSize: 14, lineHeight: 21, marginTop: 8, marginBottom: 16 },
   card: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.card },
-  cardHeader: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, marginBottom: spacing.md },
+  cardHeader: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 44, marginBottom: spacing.md },
   cardIdentity: { flex: 1, minWidth: 0 },
   cardTitle: { fontSize: 16, lineHeight: 21, fontWeight: "800" },
   cardMeta: { fontSize: 12, lineHeight: 18, marginTop: spacing.xs },

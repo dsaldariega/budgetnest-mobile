@@ -1,5 +1,5 @@
 import { useAppTheme } from "@/theme/use-app-theme";
-import { spacing, typography, radius } from "@/theme/tokens";
+import { spacing, typography, radius, controlSize } from "@/theme/tokens";
 import { useCallback, useState } from "react";
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useFocusEffect } from "expo-router";
@@ -144,7 +144,7 @@ export default function SubscriptionsScreen() {
         {items.length===0?<View style={[s.empty,{backgroundColor:p.surface,borderColor:p.border}]}><Text style={[s.cardTitle,{color:p.text}]}>No subscriptions yet</Text><Text style={{color:p.textMuted,marginTop:6,textAlign:"center"}}>Track services and memberships with their billing dates and payments.</Text><Pressable onPress={()=>{reset();setFormOpen(true)}} style={[s.primary,{backgroundColor:p.primary}]}><Text style={[s.primaryText, { color: p.onPrimary }]}>Add a subscription</Text></Pressable></View>:
         (items ?? []).map(item=><View key={item.id} style={[s.card,{backgroundColor:p.surface,borderColor:p.border,opacity:item.isActive?1:0.7}]}>
           <Pressable onPress={()=>void openSubscription(item)} style={s.cardContent}>
-            <View style={s.row}>
+            <View style={s.cardHeader}>
               <View style={{flex:1,minWidth:0}}>
                 <Text style={[s.cardTitle,{color:p.text}]} numberOfLines={1}>{item.name}</Text>
                 <Text style={{color:p.textMuted,fontSize:11,marginTop:3}} numberOfLines={1}>{billingCycleLabel(item.billingCycle)} · {item.accountName??"No account"}{item.categoryName?" · "+item.categoryName:""}</Text>
@@ -214,7 +214,7 @@ export default function SubscriptionsScreen() {
 const s=StyleSheet.create({
  safe:{flex:1},page: { flex: 1, paddingHorizontal: spacing.page, paddingTop: spacing.screenTop },header:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12,marginBottom:4},
  title: {fontSize: typography.screenTitle,fontWeight:"800",marginTop:4},add:{paddingHorizontal:17,paddingVertical:11,borderRadius:12},addText:{color:"#fff",fontWeight:"700"},
- sub:{fontSize:14,lineHeight:21,marginTop:8,marginBottom:18},card:{borderWidth:1,borderRadius:radius.lg,padding:spacing.card},cardContent:{flex:1},cardActions:{alignItems:"flex-end",marginTop:spacing.sm},cardHeaderActions:{flexDirection:"row",alignItems:"center",gap:spacing.xs},row:{flexDirection:"row",alignItems:"center",gap:10},
+ sub:{fontSize:14,lineHeight:21,marginTop:8,marginBottom:18},card:{borderWidth:1,borderRadius:radius.lg,padding:spacing.card},cardContent:{flex:1},cardActions:{alignItems:"flex-end",marginTop:spacing.sm},cardHeaderActions:{flexDirection:"row",alignItems:"center",gap:spacing.xs},cardHeader:{flexDirection:"row",alignItems:"center",gap:spacing.md,minHeight:controlSize.iconButton},row:{flexDirection:"row",alignItems:"center",gap:10},
  cardTitle:{fontSize:15,fontWeight:"700"},status:{fontSize:11,fontWeight:"800",textTransform:"uppercase"},moneyRow:{flexDirection:"row",alignItems:"baseline",justifyContent:"space-between",marginTop:9},
  big:{fontSize:20,fontWeight:"800"},empty:{borderWidth:1,borderRadius:18,padding:22,alignItems:"center"},primary:{ minHeight: 48, padding: 15,borderRadius: radius.md,alignItems:"center",marginTop:18},
  primaryText:{color:"#fff",fontWeight:"700"},secondary:{padding:14,borderWidth:1,borderRadius: radius.md,alignItems:"center",marginTop:10},dangerButton:{padding:14,alignItems:"center",marginTop:8},

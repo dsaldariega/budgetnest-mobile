@@ -28,7 +28,7 @@ import { createSettingsRepository } from "@/database/repositories/settings-repos
 import { EmptyState } from "@/components/EmptyState";
 import { Button, ChipGroup, TextField } from "@/components/ui";
 import { CardOverflowMenu } from "@/components/ui/card-overflow-menu";
-import { spacing, typography, radius } from "@/theme/tokens";
+import { spacing, typography, radius, controlSize } from "@/theme/tokens";
 import { useToast } from "@/context/toast-context";
 
 const TYPES: { value: AccountType; label: string; icon: keyof typeof MaterialCommunityIcons.glyphMap }[] = [
@@ -431,7 +431,7 @@ const styles = StyleSheet.create({
   wideList: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
   accountCard: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.card },
   wideAccountCard: { width: "48%" },
-  accountTop: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  accountTop: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: controlSize.iconButton },
   accountIcon: { width: 43, height: 43, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   accountCopy: { flex: 1, minWidth: 0, gap: 3 },
   cardTitle: { fontSize: 14, fontWeight: "800" },
