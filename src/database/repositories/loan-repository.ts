@@ -168,7 +168,14 @@ export function createLoanRepository(db: SQLiteDatabase) {
           "UPDATE transactions SET account_id=?, amount_minor=?, description=?, notes=?, occurred_at=?, updated_at=? WHERE id=? AND deleted_at IS NULL",
           input.accountId, input.principalMinor, input.name.trim(), input.notes?.trim() || null, input.startDate, now, "loan-" + input.id,
         );
-        if (linked.changes !== 1) throw new Error("Loan's linked cash transaction was not found.");
+        if (linked.changes !== 1) {
+          await db.runAsync(
+            "INSERT INTO transactions (id, account_id, category_id, transfer_group_id, transfer_direction, type, amount_minor, description, notes, occurred_at, created_at, updated_at) " +
+            "VALUES (?, ?, 'cat-income-loan', NULL, NULL, 'income', ?, ?, ?, ?, ?, ?)",
+            "loan-" + input.id, input.accountId, input.principalMinor, input.name.trim(),
+            input.notes?.trim() || null, input.startDate, now, now,
+          );
+        }
       });
     },
     async deletePayment(paymentId: string): Promise<void> {
