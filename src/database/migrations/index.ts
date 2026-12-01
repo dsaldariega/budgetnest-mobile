@@ -1014,6 +1014,14 @@ export const migrations: DatabaseMigration[] = [
       VALUES ('cat-sub-general', 'General', 'expense', 'tag-outline', 1, 'subscription', '2026-11-28T00:00:00.000Z', '2026-11-28T00:00:00.000Z');
     `,
   },
+  {
+    version: 12,
+    description: "Classify loans by cash-flow behavior",
+    sql: `
+      ALTER TABLE loans ADD COLUMN category TEXT NOT NULL DEFAULT 'personal_cash'
+        CHECK (category IN ('personal_cash', 'car_auto', 'housing_mortgage', 'other'));
+    `,
+  },
 ];
 
 export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {

@@ -1,12 +1,14 @@
 # Financial Reports
 
-The Reports screen summarizes account cash inflows, cash outflows, and net cash flow by currency for the current month, trailing three months, or current year.
+Reports summarize actual account inflows and outflows by currency.
 
-- **Income** is money entering accounts, including loan principal received. Loan proceeds are borrowed funds, not earned income or profit.
-- **Expenses** are money leaving accounts, including loan repayments, subscription payments, savings-goal contributions, and ordinary expenses.
-- **Net cash flow** is income minus expenses.
-- Transfers between the user's own accounts are excluded from income and expenses because they do not change combined funds.
-- Expense totals are grouped by category, including linked outflows, with transaction counts and proportional bars.
-- Monthly trends use the same inflow/outflow rules. All totals are grouped by currency; unlike currencies are never added together.
+- **Income / Money In** includes cash loan proceeds only for Personal / Cash and Other loan categories.
+- Car / Auto and Housing / Mortgage financing creates a loan liability without a cash transaction because funds are assumed paid directly to the seller.
+- **Expenses / Money Out** includes actual payments. Loan repayments count at their full principal-plus-interest amount as a cash outflow.
+- Loan details separately show principal paid (reduces debt) and interest paid (borrowing cost).
+- Net cash flow is actual inflows minus actual outflows.
+- Transfers between owned accounts are excluded from combined cash flow.
+- Linked loan, subscription, and savings transactions are counted once, even if hidden from the ordinary Transactions list.
+- All totals are grouped by currency; unlike currencies are never added together.
 
-Reports use non-deleted cash-movement transactions as their source. Linked loan, subscription, and savings records contribute once through their corresponding transaction rows, even when those rows are hidden from the ordinary Transactions and unified History lists to avoid duplicate activity entries.
+The current transaction model uses expense transactions for cash outflows. Consequently, repayment outflows appear in expense totals and budgets at their full amount; the loan history provides the principal/interest breakdown. This is not a full double-entry accounting ledger.

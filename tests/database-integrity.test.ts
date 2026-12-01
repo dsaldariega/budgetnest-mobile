@@ -20,6 +20,14 @@ describe("database migration integrity", () => {
     assert.equal(DATABASE_SCHEMA_VERSION, migrations[migrations.length - 1].version);
   });
 
+  it("adds a loan category with a backward-compatible Personal / Cash default", () => {
+    const sql = migrations.find(migration => migration.version === 12)?.sql ?? "";
+    assert.match(sql, /ALTER TABLE loans ADD COLUMN category TEXT NOT NULL DEFAULT 'personal_cash'/i);
+    assert.match(sql, /car_auto/);
+    assert.match(sql, /housing_mortgage/);
+    assert.equal(DATABASE_SCHEMA_VERSION, 12);
+  });
+
   it("keeps migration descriptions and SQL non-empty", () => {
     for (const migration of migrations) {
       assert.ok(migration.description.trim().length > 0);

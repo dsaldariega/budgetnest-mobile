@@ -47,3 +47,13 @@ test("dashboard cash flow treats income as inflow, expenses as outflow, and excl
   assert.match(dashboard, /item\.incomeMinor - item\.expenseMinor/);
   assert.doesNotMatch(dashboard, /t\.type = 'transfer' THEN t\.amount_minor/);
 });
+
+
+test("loan categories define whether loan creation generates a cash inflow", () => {
+  const loanRepository = readFileSync("src/database/repositories/loan-repository.ts", "utf8");
+  assert.match(loanRepository, /personal_cash.*createsCashInflow: true/);
+  assert.match(loanRepository, /car_auto.*createsCashInflow: false/);
+  assert.match(loanRepository, /housing_mortgage.*createsCashInflow: false/);
+  assert.match(loanRepository, /other.*createsCashInflow: true/);
+  assert.match(loanRepository, /if \(LOAN_CATEGORIES\.find\(item => item\.value === category\)\?\.createsCashInflow\)/);
+});

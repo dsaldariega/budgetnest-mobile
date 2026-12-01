@@ -34,6 +34,25 @@ eas build --profile preview --platform android
 
 See [Release readiness and device testing](docs/release-readiness.md) before creating a production build.
 
+## Loan accounting
+
+Loans have a descriptive name and a separate category:
+- Personal / Cash and Other: principal is assumed received and increases the selected account.
+- Car / Auto and Housing / Mortgage: financing is assumed paid directly to the seller, so creating the loan does not change the selected account.
+- Repayments ask for principal and interest separately. Their sum is deducted from the linked account; principal reduces the outstanding loan, while interest is the borrowing cost.
+
+See [Loan cash-flow and repayment rules](docs/architecture/financial-accounting-policy.md).
+
+## Quality checks
+
+Run the complete quality gate before committing:
+
+```bash
+npm run check
+```
+
+On Windows PowerShell, use `npm.cmd run check` if script execution policy blocks npm.ps1. The check runs TypeScript, all tests, an Android Expo export, and Expo Doctor. GitHub Actions runs the same command on pushes and pull requests to `dev` and `main`.
+
 ## Project direction
 - Core features work offline without mandatory sign-in.
 - SQLite is the mobile source of truth.

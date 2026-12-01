@@ -107,6 +107,7 @@ describe("financial workflow integration", () => {
         startDate: "2026-01-01",
         dueDate: "2026-03-01",
         accountId: "cash",
+        category: "personal_cash",
       });
 
       const loanTransactionCount = await db.getFirstAsync<{ count: number }>(
@@ -133,7 +134,8 @@ describe("financial workflow integration", () => {
         loans.recordPayment({
           id: "payment-rollback",
           loanId: "loan-1",
-          amountMinor: 60_000,
+          principalPaidMinor: 50_000,
+          interestPaidMinor: 10_000,
           paymentDate: "2026-02-01",
         }),
         /UNIQUE constraint failed/,
@@ -153,13 +155,15 @@ describe("financial workflow integration", () => {
       await loans.recordPayment({
         id: "payment-1",
         loanId: "loan-1",
-        amountMinor: 60_000,
+        principalPaidMinor: 50_000,
+        interestPaidMinor: 10_000,
         paymentDate: "2026-02-01",
       });
       await loans.recordPayment({
         id: "payment-2",
         loanId: "loan-1",
-        amountMinor: 60_000,
+        principalPaidMinor: 50_000,
+        interestPaidMinor: 10_000,
         paymentDate: "2026-03-01",
       });
 
@@ -504,7 +508,7 @@ describe("cash-flow reporting semantics", () => {
       });
       await loans.recordPayment({
         id: "report-loan-payment", loanId: "report-loan",
-        amountMinor: 60_000, paymentDate: "2026-01-10",
+        principalPaidMinor: 50_000, interestPaidMinor: 10_000, paymentDate: "2026-01-10",
       });
 
       await subscriptions.create({
@@ -581,6 +585,106 @@ describe("database performance indexes", () => {
         plan.some(row => row.detail.includes("idx_transactions_active_occurred_at")),
         "recent transaction query should use the active transaction ordering index",
       );
+    });
+  });
+});
+
+
+describe("loan category cash-flow behavior", () => {
+  it("creates cash inflows only for personal/cash and other loans", async () => {
+    await withDatabase(async db => {
+      const loans = createLoanRepository(db as never);
+      for (const [id, category] of [
+        ["personal", "personal_cash"], ["other", "other"],
+        ["car", "car_auto"], ["home", "housing_mortgage"],
+      ] as const) {
+        await loans.create({
+          id, name: id, category, principalMinor: 100_000, monthlyInterestRateBps: 0,
+          interestType: "flat_rate", termMonths: 12, startDate: "2026-01-01",
+          dueDate: "2027-01-01", accountId: "cash",
+        });
+      }
+      const cash = (await createAccountRepository(db as never).listAll()).find(item => item.id === "cash");
+      assert.equal(cash?.balanceMinor, 210_000);
+      const rows = await db.getAllAsync<{ id: string; type: string; amount_minor: number }>(
+        "SELECT id, type, amount_minor FROM transactions WHERE id LIKE 'loan-%' AND deleted_at IS NULL ORDER BY id",
+      );
+      assert.deepEqual(rows.map(row => row.id).sort(), ["loan-other", "loan-personal"]);
+      assert.ok(rows.every(row => row.type === "income" && row.amount_minor === 100_000));
+    });
+  });
+
+  it("stores explicit principal and interest and deducts their sum once", async () => {
+    await withDatabase(async db => {
+      const loans = createLoanRepository(db as never);
+      await loans.create({
+        id: "split-loan", name: "Car financing", category: "car_auto", principalMinor: 100_000,
+        monthlyInterestRateBps: 1_000, interestType: "flat_rate", termMonths: 2,
+        startDate: "2026-01-01", dueDate: "2026-03-01", accountId: "cash",
+      });
+      await loans.recordPayment({
+        id: "split-payment", loanId: "split-loan", principalPaidMinor: 5_000,
+        interestPaidMinor: 1_000, paymentDate: "2026-02-01",
+      });
+      const payment = (await loans.listPayments("split-loan"))[0];
+      assert.equal(payment.amountMinor, 6_000);
+      assert.equal(payment.principalPaidMinor, 5_000);
+      assert.equal(payment.interestPaidMinor, 1_000);
+      const cash = (await createAccountRepository(db as never).listAll()).find(item => item.id === "cash");
+      assert.equal(cash?.balanceMinor, 4_000);
+      const loan = (await loans.list())[0];
+      assert.equal(loan.remainingMinor, 114_000);
+
+      await loans.deletePayment("split-payment");
+      const restoredLoan = (await loans.list())[0];
+      assert.equal(restoredLoan.remainingMinor, 120_000);
+      const restoredCash = (await createAccountRepository(db as never).listAll()).find(item => item.id === "cash");
+      assert.equal(restoredCash?.balanceMinor, 10_000);
+    });
+  });
+});
+
+
+describe("loan category defaults and repayment validation", () => {
+  it("defaults newly created loans to Personal / Cash for backward compatibility", async () => {
+    await withDatabase(async db => {
+      const loans = createLoanRepository(db as never);
+      await loans.create({
+        id: "default-category", name: "Legacy-style input", principalMinor: 25_000,
+        monthlyInterestRateBps: 0, interestType: "flat_rate", termMonths: 12,
+        startDate: "2026-01-01", dueDate: "2027-01-01", accountId: "cash",
+      });
+      const loan = (await loans.list())[0];
+      assert.equal(loan.category, "personal_cash");
+      assert.equal(loan.accountId, "cash");
+      assert.equal((await createAccountRepository(db as never).listAll()).find(item => item.id === "cash")?.balanceMinor, 35_000);
+    });
+  });
+
+  it("rejects a repayment whose principal and interest exceed their respective balances", async () => {
+    await withDatabase(async db => {
+      const loans = createLoanRepository(db as never);
+      await loans.create({
+        id: "validation-loan", name: "Validation", category: "car_auto", principalMinor: 10_000,
+        monthlyInterestRateBps: 1_000, interestType: "flat_rate", termMonths: 1,
+        startDate: "2026-01-01", dueDate: "2026-02-01", accountId: "cash",
+      });
+      await assert.rejects(
+        loans.recordPayment({
+          id: "invalid-principal", loanId: "validation-loan",
+          principalPaidMinor: 10_001, interestPaidMinor: 0, paymentDate: "2026-01-15",
+        }),
+        /exceeds the remaining loan principal/,
+      );
+      await assert.rejects(
+        loans.recordPayment({
+          id: "invalid-interest", loanId: "validation-loan",
+          principalPaidMinor: 0, interestPaidMinor: 1_001, paymentDate: "2026-01-15",
+        }),
+        /exceeds the remaining scheduled interest/,
+      );
+      assert.equal((await loans.listPayments("validation-loan")).length, 0);
+      assert.equal((await createAccountRepository(db as never).listAll()).find(item => item.id === "cash")?.balanceMinor, 10_000);
     });
   });
 });

@@ -1,10 +1,19 @@
 import type { SQLiteDatabase } from "expo-sqlite";
-import { allocateLoanPayment, calculateLoanSummary, type LoanInterestType } from "@/domain/loans";
+import { calculateLoanSummary, type LoanInterestType } from "@/domain/loans";
 import { assertPositiveMinorUnits } from "@/domain/money";
 import { compareDates } from "@/domain/dates";
 
+export type LoanCategory = "personal_cash" | "car_auto" | "housing_mortgage" | "other";
+
+export const LOAN_CATEGORIES: { value: LoanCategory; label: string; createsCashInflow: boolean }[] = [
+  { value: "personal_cash", label: "Personal / Cash", createsCashInflow: true },
+  { value: "car_auto", label: "Car / Auto", createsCashInflow: false },
+  { value: "housing_mortgage", label: "Housing / Mortgage", createsCashInflow: false },
+  { value: "other", label: "Other", createsCashInflow: true },
+];
+
 export type LoanListItem = {
-  id: string; name: string; principalMinor: number; monthlyInterestRateBps: number;
+  id: string; name: string; category: LoanCategory; principalMinor: number; monthlyInterestRateBps: number;
   interestType: LoanInterestType; termMonths: number; startDate: string; dueDate: string;
   status: "active" | "paid" | "paused"; accountId: string | null; accountName: string | null;
   currencyCode: string; notes: string | null; totalInterestMinor: number; totalPayableMinor: number;
@@ -19,17 +28,18 @@ export type LoanPaymentListItem = {
 export type CreateLoanInput = {
   id: string; name: string; principalMinor: number; monthlyInterestRateBps: number;
   interestType: LoanInterestType; termMonths: number; startDate: string; dueDate: string;
-  accountId: string; notes?: string | null;
+  accountId: string; category?: LoanCategory; notes?: string | null;
 };
 
 export type CreateLoanPaymentInput = {
-  id: string; loanId: string; amountMinor: number; paymentDate: string; notes?: string | null;
+  id: string; loanId: string; principalPaidMinor: number; interestPaidMinor: number;
+  paymentDate: string; notes?: string | null;
 };
 
 export function createLoanRepository(db: SQLiteDatabase) {
   async function getLoanRow(id: string) {
     return db.getFirstAsync<{
-      id: string; name: string; principal_minor: number; monthly_interest_rate_bps: number;
+      id: string; name: string; category: LoanCategory; principal_minor: number; monthly_interest_rate_bps: number;
       interest_type: LoanInterestType; term_months: number; start_date: string; due_date: string;
       status: "active" | "paid" | "paused"; account_id: string | null; account_name: string | null;
       currency_code: string; notes: string | null;
@@ -50,25 +60,21 @@ export function createLoanRepository(db: SQLiteDatabase) {
       interestType: loan.interest_type,
     };
     const summary = calculateLoanSummary(terms, loan.start_date);
-    const payments = await db.getAllAsync<{ amount_minor: number; payment_date: string; created_at: string }>(
-      "SELECT amount_minor, payment_date, created_at FROM loan_payments WHERE loan_id = ? ORDER BY payment_date ASC, created_at ASC",
+    const payments = await db.getAllAsync<{
+      amount_minor: number; principal_paid_minor: number; interest_paid_minor: number;
+      payment_date: string; created_at: string;
+    }>(
+      "SELECT amount_minor, principal_paid_minor, interest_paid_minor, payment_date, created_at " +
+      "FROM loan_payments WHERE loan_id = ? ORDER BY payment_date ASC, created_at ASC",
       loanId,
     );
     let remainingPrincipalMinor = loan.principal_minor;
     let remainingInterestMinor = summary.totalInterestMinor;
     let previousPaymentDate = loan.start_date;
     let paidMinor = 0;
-
     for (const payment of payments) {
-      const allocation = allocateLoanPayment({
-        terms,
-        previousPaymentDate,
-        payment: { amountMinor: payment.amount_minor, paymentDate: payment.payment_date },
-        remainingPrincipalMinor,
-        remainingInterestMinor,
-      });
-      remainingPrincipalMinor = allocation.remainingPrincipalMinor;
-      remainingInterestMinor = allocation.remainingInterestMinor;
+      remainingPrincipalMinor = Math.max(0, remainingPrincipalMinor - payment.principal_paid_minor);
+      remainingInterestMinor = Math.max(0, remainingInterestMinor - payment.interest_paid_minor);
       previousPaymentDate = payment.payment_date;
       paidMinor += payment.amount_minor;
     }
@@ -77,7 +83,7 @@ export function createLoanRepository(db: SQLiteDatabase) {
 
   async function list(): Promise<LoanListItem[]> {
     const rows = await db.getAllAsync<{
-      id: string; name: string; principal_minor: number; monthly_interest_rate_bps: number;
+      id: string; name: string; category: LoanCategory; principal_minor: number; monthly_interest_rate_bps: number;
       interest_type: LoanInterestType; term_months: number; start_date: string; due_date: string;
       status: "active" | "paid" | "paused"; account_id: string | null; account_name: string | null;
       currency_code: string; notes: string | null;
@@ -95,7 +101,7 @@ export function createLoanRepository(db: SQLiteDatabase) {
       }, row.start_date);
       const remaining = await calculateRemaining(row.id);
       return {
-        id: row.id, name: row.name, principalMinor: row.principal_minor,
+        id: row.id, name: row.name, category: row.category, principalMinor: row.principal_minor,
         monthlyInterestRateBps: row.monthly_interest_rate_bps, interestType: row.interest_type,
         termMonths: row.term_months, startDate: row.start_date, dueDate: row.due_date,
         status: row.status, accountId: row.account_id, accountName: row.account_name,
@@ -125,23 +131,27 @@ export function createLoanRepository(db: SQLiteDatabase) {
       if (!Number.isSafeInteger(input.monthlyInterestRateBps) || input.monthlyInterestRateBps < 0) throw new Error("Enter a valid interest rate.");
       if (!Number.isInteger(input.termMonths) || input.termMonths <= 0) throw new Error("Term must be a positive number of months.");
       compareDates(input.startDate, input.dueDate);
+      const category = input.category ?? "personal_cash";
+      if (!LOAN_CATEGORIES.some(item => item.value === category)) throw new Error("Choose a valid loan category.");
       const dueDate = input.dueDate;
       const account = await db.getFirstAsync<{ is_archived: number }>("SELECT is_archived FROM accounts WHERE id = ?", input.accountId);
       if (!account || account.is_archived) throw new Error("Choose an active account.");
       const now = new Date().toISOString();
       await db.withTransactionAsync(async () => {
         await db.runAsync(
-          "INSERT INTO loans (id, name, principal_minor, monthly_interest_rate_bps, interest_type, term_months, start_date, due_date, status, account_id, notes, created_at, updated_at) " +
-          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)",
+          "INSERT INTO loans (id, name, principal_minor, monthly_interest_rate_bps, interest_type, term_months, start_date, due_date, status, account_id, notes, created_at, updated_at, category) " +
+          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)",
           input.id, input.name.trim(), input.principalMinor, input.monthlyInterestRateBps, input.interestType,
-          input.termMonths, input.startDate, dueDate, input.accountId, input.notes?.trim() || null, now, now,
+          input.termMonths, input.startDate, dueDate, input.accountId, input.notes?.trim() || null, now, now, category,
         );
-        await db.runAsync(
-          "INSERT INTO transactions (id, account_id, category_id, transfer_group_id, transfer_direction, type, amount_minor, description, notes, occurred_at, created_at, updated_at) " +
-          "VALUES (?, ?, 'cat-income-loan', NULL, NULL, 'income', ?, ?, ?, ?, ?, ?)",
-          "loan-" + input.id, input.accountId, input.principalMinor, input.name.trim(), input.notes?.trim() || null,
-          input.startDate, now, now,
-        );
+        if (LOAN_CATEGORIES.find(item => item.value === category)?.createsCashInflow) {
+          await db.runAsync(
+            "INSERT INTO transactions (id, account_id, category_id, transfer_group_id, transfer_direction, type, amount_minor, description, notes, occurred_at, created_at, updated_at) " +
+            "VALUES (?, ?, 'cat-income-loan', NULL, NULL, 'income', ?, ?, ?, ?, ?, ?)",
+            "loan-" + input.id, input.accountId, input.principalMinor, input.name.trim(), input.notes?.trim() || null,
+            input.startDate, now, now,
+          );
+        }
       });
     },
     async update(input: CreateLoanInput): Promise<void> {
@@ -152,29 +162,37 @@ export function createLoanRepository(db: SQLiteDatabase) {
       if (compareDates(input.startDate, input.dueDate) >= 0) throw new Error("End date must be after the start date.");
       const account = await db.getFirstAsync<{ is_archived: number }>("SELECT is_archived FROM accounts WHERE id = ?", input.accountId);
       if (!account || account.is_archived) throw new Error("Choose an active account.");
+      const current = await getLoanRow(input.id);
+      if (!current) throw new Error("Loan was not found.");
+      const category = input.category ?? current.category;
+      if (!LOAN_CATEGORIES.some(item => item.value === category)) throw new Error("Choose a valid loan category.");
       const paymentCount = await db.getFirstAsync<{ count: number }>("SELECT COUNT(*) AS count FROM loan_payments WHERE loan_id = ?", input.id);
       if ((paymentCount?.count ?? 0) > 0) {
         const current = await getLoanRow(input.id);
         if (!current) throw new Error("Loan was not found.");
-        if (current.principal_minor !== input.principalMinor || current.monthly_interest_rate_bps !== input.monthlyInterestRateBps || current.interest_type !== input.interestType || current.term_months !== input.termMonths || current.start_date !== input.startDate || current.account_id !== input.accountId) {
+        if (current.principal_minor !== input.principalMinor || current.monthly_interest_rate_bps !== input.monthlyInterestRateBps || current.interest_type !== input.interestType || current.term_months !== input.termMonths || current.start_date !== input.startDate || current.account_id !== input.accountId || current.category !== category) {
           throw new Error("Loan terms and linked account cannot be changed after payments have been recorded.");
         }
       }
       const now = new Date().toISOString();
       await db.withTransactionAsync(async () => {
-        const result = await db.runAsync("UPDATE loans SET name=?, principal_minor=?, monthly_interest_rate_bps=?, interest_type=?, term_months=?, start_date=?, due_date=?, account_id=?, notes=?, updated_at=? WHERE id=?", input.name.trim(), input.principalMinor, input.monthlyInterestRateBps, input.interestType, input.termMonths, input.startDate, input.dueDate, input.accountId, input.notes?.trim() || null, now, input.id);
+        const result = await db.runAsync("UPDATE loans SET name=?, principal_minor=?, monthly_interest_rate_bps=?, interest_type=?, term_months=?, start_date=?, due_date=?, account_id=?, notes=?, category=?, updated_at=? WHERE id=?", input.name.trim(), input.principalMinor, input.monthlyInterestRateBps, input.interestType, input.termMonths, input.startDate, input.dueDate, input.accountId, input.notes?.trim() || null, category, now, input.id);
         if (result.changes === 0) throw new Error("Loan was not found.");
-        const linked = await db.runAsync(
-          "UPDATE transactions SET account_id=?, amount_minor=?, description=?, notes=?, occurred_at=?, updated_at=? WHERE id=? AND deleted_at IS NULL",
-          input.accountId, input.principalMinor, input.name.trim(), input.notes?.trim() || null, input.startDate, now, "loan-" + input.id,
-        );
-        if (linked.changes !== 1) {
-          await db.runAsync(
-            "INSERT INTO transactions (id, account_id, category_id, transfer_group_id, transfer_direction, type, amount_minor, description, notes, occurred_at, created_at, updated_at) " +
-            "VALUES (?, ?, 'cat-income-loan', NULL, NULL, 'income', ?, ?, ?, ?, ?, ?)",
-            "loan-" + input.id, input.accountId, input.principalMinor, input.name.trim(),
-            input.notes?.trim() || null, input.startDate, now, now,
+        if (LOAN_CATEGORIES.find(item => item.value === category)?.createsCashInflow) {
+          const linked = await db.runAsync(
+            "UPDATE transactions SET account_id=?, amount_minor=?, description=?, notes=?, occurred_at=?, updated_at=? WHERE id=? AND deleted_at IS NULL",
+            input.accountId, input.principalMinor, input.name.trim(), input.notes?.trim() || null, input.startDate, now, "loan-" + input.id,
           );
+          if (linked.changes !== 1) {
+            await db.runAsync(
+              "INSERT INTO transactions (id, account_id, category_id, transfer_group_id, transfer_direction, type, amount_minor, description, notes, occurred_at, created_at, updated_at) " +
+              "VALUES (?, ?, 'cat-income-loan', NULL, NULL, 'income', ?, ?, ?, ?, ?, ?)",
+              "loan-" + input.id, input.accountId, input.principalMinor, input.name.trim(),
+              input.notes?.trim() || null, input.startDate, now, now,
+            );
+          }
+        } else {
+          await db.runAsync("UPDATE transactions SET deleted_at=?, updated_at=? WHERE id=? AND deleted_at IS NULL", now, now, "loan-" + input.id);
         }
       });
     },
@@ -192,59 +210,19 @@ export function createLoanRepository(db: SQLiteDatabase) {
 
         const loan = await getLoanRow(payment.loan_id);
         if (!loan) throw new Error("Loan was not found.");
-
-        const terms = {
-          principalMinor: loan.principal_minor,
-          monthlyRateBps: loan.monthly_interest_rate_bps,
-          termMonths: loan.term_months,
-          interestType: loan.interest_type,
-        };
-        const summary = calculateLoanSummary(terms, loan.start_date);
-        const payments = await db.getAllAsync<{
-          id: string; amount_minor: number; payment_date: string; created_at: string;
-        }>(
-          "SELECT id, amount_minor, payment_date, created_at FROM loan_payments WHERE loan_id = ? ORDER BY payment_date ASC, created_at ASC",
-          loan.id,
-        );
-
-        let remainingPrincipalMinor = loan.principal_minor;
-        let remainingInterestMinor = summary.totalInterestMinor;
-        let previousPaymentDate = loan.start_date;
-
-        for (const item of payments) {
-          const allocation = allocateLoanPayment({
-            terms,
-            previousPaymentDate,
-            payment: { amountMinor: item.amount_minor, paymentDate: item.payment_date },
-            remainingPrincipalMinor,
-            remainingInterestMinor,
-          });
-          await db.runAsync(
-            "UPDATE loan_payments SET interest_paid_minor = ?, principal_paid_minor = ? WHERE id = ?",
-            allocation.interestPaidMinor,
-            allocation.principalPaidMinor,
-            item.id,
-          );
-          remainingPrincipalMinor = allocation.remainingPrincipalMinor;
-          remainingInterestMinor = allocation.remainingInterestMinor;
-          previousPaymentDate = item.payment_date;
-        }
-
-        const nextStatus = remainingPrincipalMinor === 0 && remainingInterestMinor === 0
+        const state = await calculateRemaining(payment.loan_id);
+        const nextStatus = state.remainingPrincipalMinor === 0 && state.remainingInterestMinor === 0
           ? "paid"
-          : loan.status === "paid" ? "active" : loan.status;
-        const updatedAt = new Date().toISOString();
-        await db.runAsync(
-          "UPDATE loans SET status = ?, updated_at = ? WHERE id = ?",
-          nextStatus,
-          updatedAt,
-          loan.id,
-        );
+          : loan.status === "paused" ? "paused" : "active";
+        await db.runAsync("UPDATE loans SET status=?, updated_at=? WHERE id=?", nextStatus, now, payment.loan_id);
       });
     },
 
     async recordPayment(input: CreateLoanPaymentInput): Promise<void> {
-      assertPositiveMinorUnits(input.amountMinor);
+      if (!Number.isSafeInteger(input.principalPaidMinor) || input.principalPaidMinor < 0) throw new Error("Principal must be zero or a positive amount.");
+      if (!Number.isSafeInteger(input.interestPaidMinor) || input.interestPaidMinor < 0) throw new Error("Interest must be zero or a positive amount.");
+      const amountMinor = input.principalPaidMinor + input.interestPaidMinor;
+      assertPositiveMinorUnits(amountMinor);
       compareDates(input.paymentDate, input.paymentDate);
 
       await db.withTransactionAsync(async () => {
@@ -260,33 +238,22 @@ export function createLoanRepository(db: SQLiteDatabase) {
           throw new Error("Payment date cannot be earlier than the previous payment.");
         }
 
-        const allocation = allocateLoanPayment({
-          terms: {
-            principalMinor: loan.principal_minor,
-            monthlyRateBps: loan.monthly_interest_rate_bps,
-            termMonths: loan.term_months,
-            interestType: loan.interest_type,
-          },
-          previousPaymentDate: state.previousPaymentDate,
-          payment: { amountMinor: input.amountMinor, paymentDate: input.paymentDate },
-          remainingPrincipalMinor: state.remainingPrincipalMinor,
-          remainingInterestMinor: state.remainingInterestMinor,
-        });
-        const nextStatus =
-          allocation.remainingPrincipalMinor === 0 && allocation.remainingInterestMinor === 0
-            ? "paid"
-            : loan.status;
+        if (input.principalPaidMinor > state.remainingPrincipalMinor) throw new Error("Principal payment exceeds the remaining loan principal.");
+        if (input.interestPaidMinor > state.remainingInterestMinor) throw new Error("Interest payment exceeds the remaining scheduled interest.");
+        const remainingPrincipalMinor = state.remainingPrincipalMinor - input.principalPaidMinor;
+        const remainingInterestMinor = state.remainingInterestMinor - input.interestPaidMinor;
+        const nextStatus = remainingPrincipalMinor === 0 && remainingInterestMinor === 0 ? "paid" : loan.status;
         const now = new Date().toISOString();
 
         await db.runAsync(
           "INSERT INTO loan_payments (id, loan_id, amount_minor, interest_paid_minor, principal_paid_minor, payment_date, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-          input.id, input.loanId, input.amountMinor, allocation.interestPaidMinor,
-          allocation.principalPaidMinor, input.paymentDate, input.notes?.trim() || null, now,
+          input.id, input.loanId, amountMinor, input.interestPaidMinor,
+          input.principalPaidMinor, input.paymentDate, input.notes?.trim() || null, now,
         );
         await db.runAsync(
           "INSERT INTO transactions (id, account_id, category_id, transfer_group_id, transfer_direction, type, amount_minor, description, notes, occurred_at, created_at, updated_at) " +
           "VALUES (?, ?, 'cat-expense-loan-payment', NULL, NULL, 'expense', ?, ?, ?, ?, ?, ?)",
-          "loan-payment-" + input.id, loan.account_id, input.amountMinor, "Loan payment: " + loan.name,
+          "loan-payment-" + input.id, loan.account_id, amountMinor, "Loan payment: " + loan.name,
           input.notes?.trim() || null, input.paymentDate, now, now,
         );
         await db.runAsync(

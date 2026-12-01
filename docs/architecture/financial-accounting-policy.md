@@ -2,32 +2,40 @@
 
 ## Cash-flow convention
 
-BudgetNest records account movements as positive amounts with a transaction type that determines their direction:
+- Income is money actually received and increases the selected account.
+- Expense is money actually paid and decreases the selected account.
+- Transfers move money between owned accounts without changing combined funds or net cash flow.
+- All balances use integer minor units; currencies are never combined.
 
-- **Income is an inflow:** add the amount to the selected account.
-- **Expense is an outflow:** subtract the amount from the selected account.
-- **Transfer is internal movement:** subtract from the source account and add the same amount to the destination account. It does not increase or decrease combined balances, income, expenses, or net cash flow.
+## Loan categories and disbursement
 
-Account balances are derived from opening balances plus non-deleted transaction movements. All calculations use integer minor units and currencies remain separate.
+Loans have a user-defined name and a separate category that controls the initial cash movement:
 
-## Linked financial workflows
+| Category | Initial account movement |
+| --- | --- |
+| Personal / Cash | Adds the loan principal to the selected account |
+| Car / Auto | No account movement; financing is assumed paid to the seller |
+| Housing / Mortgage | No account movement; financing is assumed paid to the seller |
+| Other | Adds the loan principal to the selected account |
 
-Linked workflows create exactly one corresponding account transaction so account balances and cash-flow reporting stay aligned, while dedicated screens retain their own detailed records:
+The category is stored on the loan. Existing loans are migrated as Personal / Cash to preserve their prior inflow behavior. Creating a car or housing loan records the liability only; it must not create an artificial inflow or deduction. Actual down payments and other payments are recorded separately as ordinary transactions.
 
-- Creating a loan records the principal as a cash inflow on the selected account. Recording a repayment records the full payment amount as a cash outflow. Loan payment allocation separately tracks principal and interest against the outstanding obligation.
-- Recording a subscription payment creates an expense transaction on its linked account/category and advances the next billing date.
-- Recording a savings-goal contribution creates an expense transaction on its linked account under the Savings category.
+Only Personal / Cash and Other loans create a linked income transaction. Deleting the loan removes that linked inflow, if one exists.
 
-Loan principal is classified as an **account cash inflow** for cash-flow purposes; it is borrowed money, not earned income or profit. The Income total therefore means money received by the accounts, not necessarily taxable or earned revenue.
+## Loan repayments
 
-Linked transaction rows are hidden from the ordinary Transactions list and unified financial History list where the dedicated loan, subscription, or goal history already represents the event. They remain included once in account balances, dashboard cash flow, reports, and applicable expense budgets. This avoids hiding real cash movement from totals while preventing duplicate activity rows.
+A repayment explicitly records two amounts:
 
-Deleting a linked payment or contribution removes/soft-deletes its corresponding transaction in the same database transaction. Deleting a loan also removes its principal inflow and associated payment outflows. Deleting a subscription or goal removes its linked cash movements.
+- **Principal paid** reduces the outstanding principal.
+- **Interest paid** reduces the remaining scheduled interest and represents the borrowing cost.
 
-## Budgets and reports
+The account outflow is the sum of principal and interest and is recorded once as a linked loan-payment transaction. The loan payment history retains the two components. Deleting a payment soft-deletes its single linked outflow and recomputes the outstanding principal and interest from the remaining recorded payments; it does not reallocate the user's entered split.
 
-- Budgets count non-deleted expense transactions matching their account, expense category, and budget period. They never count income or transfers.
-- Dashboard and Reports sum non-deleted income and expense transactions by currency. Net cash flow is income inflows minus expense outflows.
-- Expense breakdowns include linked loan repayments, subscription payments, and savings contributions because each is a real outflow.
-- Transfers are excluded from income, expenses, and net cash flow because they only move money between the user's own accounts.
-- Different currencies are never added together.
+The current transaction model represents cash outflows as expense transactions. Therefore, Reports expense/outflow totals and budgets include the full repayment amount. The loan detail screen separately identifies principal and interest. This is a cash-flow convention, not a full double-entry balance-sheet ledger.
+
+## Other linked workflows
+
+- Subscription payments create one expense transaction on the linked account.
+- Savings-goal contributions create one expense transaction on the linked account.
+- Linked transaction rows may be hidden from ordinary transaction history where a dedicated screen already shows the event, but remain included once in balances and cash-flow totals.
+- Transfers are excluded from income, expenses, and net cash flow.

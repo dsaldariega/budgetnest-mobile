@@ -6,7 +6,7 @@ import { useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { createAccountRepository, type AccountWithBalance } from "@/database/repositories/account-repository";
-import { createLoanRepository, type LoanListItem, type LoanPaymentListItem } from "@/database/repositories/loan-repository";
+import { createLoanRepository, LOAN_CATEGORIES, type LoanCategory, type LoanListItem, type LoanPaymentListItem } from "@/database/repositories/loan-repository";
 import { toMinorUnits } from "@/domain/money";
 import { compareDates, todayLocalDate } from "@/domain/dates";
 import { colors } from "@/theme/colors";
@@ -41,12 +41,14 @@ export default function LoansScreen() {
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [editing, setEditing] = useState<LoanListItem | null>(null);
   const [name, setName] = useState("");
+  const [category, setCategory] = useState<LoanCategory>("personal_cash");
   const [principal, setPrincipal] = useState("");
   const [rate, setRate] = useState("");
   const [startDate, setStartDate] = useState(today());
   const [endDate, setEndDate] = useState("");
   const [accountId, setAccountId] = useState("");
-  const [paymentAmount, setPaymentAmount] = useState("");
+  const [paymentPrincipal, setPaymentPrincipal] = useState("");
+  const [paymentInterest, setPaymentInterest] = useState("");
   const [paymentDate, setPaymentDate] = useState(today());
   const [paymentNote, setPaymentNote] = useState("");
   const [error, setError] = useState("");
@@ -69,11 +71,11 @@ export default function LoansScreen() {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   const resetForm = () => {
-    setEditing(null); setName(""); setPrincipal(""); setRate(""); setStartDate(today()); setEndDate(""); setAccountId(accounts[0]?.id ?? ""); setError("");
+    setEditing(null); setName(""); setCategory("personal_cash"); setPrincipal(""); setRate(""); setStartDate(today()); setEndDate(""); setAccountId(accounts[0]?.id ?? ""); setError("");
   };
 
   const openEdit = (loan: LoanListItem) => {
-    setEditing(loan); setName(loan.name); setPrincipal((loan.principalMinor / 100).toFixed(2));
+    setEditing(loan); setName(loan.name); setCategory(loan.category); setPrincipal((loan.principalMinor / 100).toFixed(2));
     setRate((loan.monthlyInterestRateBps / 100).toFixed(2)); setStartDate(loan.startDate); setEndDate(loan.dueDate);
     setAccountId(loan.accountId ?? ""); setError(""); setFormOpen(true);
   };
@@ -96,7 +98,7 @@ export default function LoansScreen() {
       const payload = {
         id: editing?.id ?? makeId("loan"), name, principalMinor: toMinorUnits(Number(principal)),
         monthlyInterestRateBps: Math.round(Number(rate) * 100), interestType: "flat_rate" as const,
-        termMonths: termMonths(startDate, endDate), startDate, dueDate: endDate, accountId,
+        termMonths: termMonths(startDate, endDate), startDate, dueDate: endDate, accountId, category,
       };
       if (editing) await createLoanRepository(db).update(payload);
       else await createLoanRepository(db).create(payload);
@@ -109,11 +111,18 @@ export default function LoansScreen() {
     setError("");
     if (!selected) return;
     if (!selected.accountId) { setError("Edit this loan first and choose a linked account."); return; }
-    if (!/^\d+(\.\d{1,2})?$/.test(paymentAmount.trim()) || Number(paymentAmount) <= 0) { setError("Enter a positive payment amount."); return; }
+    if (!/^\d+(\.\d{1,2})?$/.test(paymentPrincipal.trim()) || Number(paymentPrincipal) < 0) { setError("Enter a valid principal amount (zero is allowed)."); return; }
+    if (!/^\d+(\.\d{1,2})?$/.test(paymentInterest.trim()) || Number(paymentInterest) < 0) { setError("Enter a valid interest amount (zero is allowed)."); return; }
+    if (Number(paymentPrincipal) + Number(paymentInterest) <= 0) { setError("Enter a principal or interest amount greater than zero."); return; }
     try {
       setSaving(true);
-      await createLoanRepository(db).recordPayment({ id: makeId("payment"), loanId: selected.id, amountMinor: toMinorUnits(Number(paymentAmount)), paymentDate, notes: paymentNote });
-      setPaymentOpen(false); setPaymentAmount(""); setPaymentNote(""); await load();
+      await createLoanRepository(db).recordPayment({
+        id: makeId("payment"), loanId: selected.id,
+        principalPaidMinor: toMinorUnits(Number(paymentPrincipal)),
+        interestPaidMinor: toMinorUnits(Number(paymentInterest)),
+        paymentDate, notes: paymentNote,
+      });
+      setPaymentOpen(false); setPaymentPrincipal(""); setPaymentInterest(""); setPaymentNote(""); await load();
       showToast("Loan payment recorded successfully.", "success");
     } catch (e) { const message = e instanceof Error ? e.message : "Unable to record payment."; setError(message); showToast(message, "error"); } finally { setSaving(false); }
   };
@@ -141,7 +150,7 @@ export default function LoansScreen() {
         <View style={{ flex: 1, minWidth: 0 }}><Text style={{ color: p.primary, fontSize: 11, fontWeight: "800", letterSpacing: 1 }}>BORROWING</Text><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.title, { color: p.text }]}>Loans</Text></View>
         {loans.length > 0 ? <Pressable onPress={() => { resetForm(); setFormOpen(true); }} style={[s.add, { backgroundColor: p.primary }]}><Text style={[s.addText, { color: p.onPrimary }]}>+ Add</Text></Pressable> : null}
       </View>
-      <Text style={[s.sub, { color: p.textMuted }]}>Track flat-rate loans and repayments. Loan principal is added to the linked account, and repayments reduce that account balance.</Text>
+      <Text style={[s.sub, { color: p.textMuted }]}>Track personal, car, and housing loans. Cash and other loans add money to your account; car and housing financing do not.</Text>
       <ScrollView contentContainerStyle={{ gap: spacing.md, paddingBottom: 30 }}>
         {loans.length === 0 ? <View style={[s.empty, { backgroundColor: p.surface, borderColor: p.border }]}><Text style={[s.cardTitle, { color: p.text }]}>No loans yet</Text><Text style={{ color: p.textMuted, marginTop: 6, textAlign: "center" }}>Add a loan, link an account, and set repayment dates.</Text><Pressable onPress={() => { resetForm(); setFormOpen(true); }} style={[s.primary, { backgroundColor: p.primary }]}><Text style={[s.primaryText, { color: p.onPrimary }]}>Add a loan</Text></Pressable></View> :
         (loans ?? []).map(loan => <View key={loan.id} style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
@@ -149,7 +158,7 @@ export default function LoansScreen() {
             <View style={s.cardHeader}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[s.cardTitle, { color: p.text }]} numberOfLines={1}>{loan.name}</Text>
-                <Text style={{ color: p.textMuted, fontSize: 11, marginTop: 3 }} numberOfLines={1}>Flat rate · {loan.monthlyInterestRateBps / 100}% monthly · {loan.accountName ?? "No account"}</Text>
+                <Text style={{ color: p.textMuted, fontSize: 11, marginTop: 3 }} numberOfLines={1}>{LOAN_CATEGORIES.find(item => item.value === loan.category)?.label ?? "Personal / Cash"} · Flat rate · {loan.monthlyInterestRateBps / 100}% monthly</Text>
               </View>
               <View style={s.cardHeaderActions}>
                 <Text style={[s.status, { color: loan.status === "paid" ? p.success : loan.status === "paused" ? p.warning : p.primary }]}>{loan.status}</Text>
@@ -173,6 +182,7 @@ export default function LoansScreen() {
       <SafeAreaView style={[s.modal, { backgroundColor: p.background }]}><ScrollView contentContainerStyle={s.form} keyboardShouldPersistTaps="handled">
         <View style={s.header}><View style={{ flex: 1 }}><Text style={[s.modalTitle, { color: p.text }]}>{editing ? "Edit loan" : "Add loan"}</Text><Text style={{ color: p.textMuted, fontSize: 12, marginTop: 3 }}>Set the amount, linked account, and repayment dates.</Text></View><Pressable onPress={() => setFormOpen(false)}><MaterialCommunityIcons name="close" size={23} color={p.textMuted} /></Pressable></View>
         <Text style={[s.label, { color: p.text }]}>Loan name or description *</Text><TextInput value={name} onChangeText={setName} placeholder="e.g. Car loan" placeholderTextColor={p.textMuted} style={[s.input, { color: p.text, backgroundColor: p.surface, borderColor: p.border }]} />
+        <SelectField label="Loan category" required value={category} options={LOAN_CATEGORIES.map(item => ({ value: item.value, label: item.label, description: item.createsCashInflow ? "Adds principal to the selected account" : "No account movement when financing is created" }))} onChange={value => setCategory(value as LoanCategory)} />
         <Text style={[s.label, { color: p.text }]}>Principal amount *</Text><TextInput value={principal} onChangeText={setPrincipal} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={p.textMuted} style={[s.input, s.amount, { color: p.text, backgroundColor: p.surface, borderColor: p.border }]} />
         <Text style={[s.label, { color: p.text }]}>Monthly interest rate (%) *</Text><TextInput value={rate} onChangeText={setRate} keyboardType="decimal-pad" placeholder="e.g. 2" placeholderTextColor={p.textMuted} style={[s.input, { color: p.text, backgroundColor: p.surface, borderColor: p.border }]} />
         <DateField label="Start date" required value={startDate} onChange={setStartDate} />
@@ -196,7 +206,7 @@ export default function LoansScreen() {
             <View style={s.moneyRow}><Text style={{ color: p.textMuted }}>Total interest</Text><Text style={{ color: p.text, fontWeight: "700" }}>{fmt(selected.totalInterestMinor, selected.currencyCode)}</Text></View>
           </View>
           <Pressable onPress={() => openEdit(selected)} style={[s.secondary, { borderColor: p.border }]}><Text style={{ color: p.text, fontWeight: "700" }}>Edit loan</Text></Pressable>
-          <Pressable disabled={selected.status === "paid"} onPress={() => { setPaymentDate(today()); setPaymentAmount(""); setPaymentNote(""); setError(""); setPaymentOpen(true); }} style={[s.primary, { backgroundColor: p.primary, opacity: selected.status === "paid" ? 0.5 : 1 }]}><Text style={[s.primaryText, { color: p.onPrimary }]}>Record payment</Text></Pressable>
+          <Pressable disabled={selected.status === "paid"} onPress={() => { setPaymentDate(today()); setPaymentPrincipal(""); setPaymentInterest(""); setPaymentNote(""); setError(""); setPaymentOpen(true); }} style={[s.primary, { backgroundColor: p.primary, opacity: selected.status === "paid" ? 0.5 : 1 }]}><Text style={[s.primaryText, { color: p.onPrimary }]}>Record payment</Text></Pressable>
           {selected.status !== "paid" ? <Pressable onPress={() => void togglePause(selected)} style={[s.secondary, { borderColor: p.border }]}><Text style={{ color: p.text, fontWeight: "700" }}>{selected.status === "active" ? "Pause loan" : "Resume loan"}</Text></Pressable> : null}
           <Pressable onPress={() => deleteLoan(selected)} style={s.dangerButton}><Text style={[s.dangerText, { color: p.expense }]}>Delete loan and history</Text></Pressable>
           <Text style={[s.section, { color: p.text }]}>Payment history</Text>
@@ -205,7 +215,7 @@ export default function LoansScreen() {
             <Text style={{ color: p.textMuted, fontSize: 11, marginTop: 5 }}>Principal {fmt(payment.principalPaidMinor, selected.currencyCode)}{payment.notes ? " · " + payment.notes : ""}</Text>
             <Pressable
               hitSlop={8}
-              onPress={() => Alert.alert("Delete payment?", "Later payments will be re-allocated.", [
+              onPress={() => Alert.alert("Delete payment?", "The remaining loan balance will be recalculated from the principal and interest amounts you originally recorded.", [
                 { text: "Cancel", style: "cancel" },
                 { text: "Delete", style: "destructive", onPress: async () => {
                   try { await createLoanRepository(db).deletePayment(payment.id); await load(); showToast("Loan payment deleted successfully.", "success"); }
@@ -227,7 +237,12 @@ export default function LoansScreen() {
       <SafeAreaView style={[s.modal, { backgroundColor: p.background }]}><ScrollView contentContainerStyle={s.form} keyboardShouldPersistTaps="handled">
         <View style={s.header}><Text style={[s.modalTitle, { color: p.text }]}>Record payment</Text><Pressable onPress={() => setPaymentOpen(false)}><MaterialCommunityIcons name="close" size={23} color={p.textMuted} /></Pressable></View>
         <Text style={[s.context, { color: p.textMuted }]}>This records the repayment and deducts it from the linked account balance.</Text>
-        <Text style={[s.label, { color: p.text }]}>Amount *</Text><TextInput value={paymentAmount} onChangeText={setPaymentAmount} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={p.textMuted} style={[s.input, s.amount, { color: p.text, backgroundColor: p.surface, borderColor: p.border }]} />
+        <Text style={[s.label, { color: p.text }]}>Principal paid *</Text><TextInput value={paymentPrincipal} onChangeText={setPaymentPrincipal} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={p.textMuted} style={[s.input, s.amount, { color: p.text, backgroundColor: p.surface, borderColor: p.border }]} />
+        <Text style={[s.label, { color: p.text }]}>Interest paid *</Text><TextInput value={paymentInterest} onChangeText={setPaymentInterest} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={p.textMuted} style={[s.input, { color: p.text, backgroundColor: p.surface, borderColor: p.border }]} />
+        <View style={[s.summary, { backgroundColor: p.surface, borderColor: p.border }]}>
+          <Text style={{ color: p.textMuted, fontSize: 12 }}>Total account outflow</Text>
+          <Text style={[s.hero, { color: p.text }]}>{fmt((Number(paymentPrincipal || 0) + Number(paymentInterest || 0)) * 100, selected?.currencyCode ?? "PHP")}</Text>
+        </View>
         <DateField label="Payment date" required value={paymentDate} onChange={setPaymentDate} />
         <Text style={[s.label, { color: p.text }]}>Note (optional)</Text><TextInput value={paymentNote} onChangeText={setPaymentNote} placeholder="Optional note" placeholderTextColor={p.textMuted} style={[s.input, { color: p.text, backgroundColor: p.surface, borderColor: p.border }]} />
         {error ? <Text style={[s.error, { color: p.expense }]}>{error}</Text> : null}
