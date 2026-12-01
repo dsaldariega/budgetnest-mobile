@@ -28,11 +28,12 @@ class TestSQLiteDatabase {
 
   async getFirstAsync<T>(sql: string, ...parameters: unknown[]): Promise<T | null> {
     const row = this.native.prepare(sql).get(...this.bindings(parameters)) as T | undefined;
-    return row ?? null;
+    return row ? { ...row } as T : null;
   }
 
   async getAllAsync<T>(sql: string, ...parameters: unknown[]): Promise<T[]> {
-    return this.native.prepare(sql).all(...this.bindings(parameters)) as T[];
+    return this.native.prepare(sql).all(...this.bindings(parameters))
+      .map(row => ({ ...row })) as T[];
   }
 
   async runAsync(
