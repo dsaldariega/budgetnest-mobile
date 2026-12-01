@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "test:runtime": "expo export --platform android --output-dir .expo-runtime-test",
-    "check": "npm run typecheck && npm test && npm run test:runtime",
+    "check": "npm run typecheck && npm test && npm run test:runtime && npm run doctor",
     "doctor": "npx expo-doctor"
   },
   "dependencies": {
