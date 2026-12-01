@@ -38,3 +38,12 @@ test("empty states use the shared component across home, accounts, budgets, and 
   }
   assert.match(reports, /transactions\?quick=expense/);
 });
+
+
+test("dashboard cash flow treats income as inflow, expenses as outflow, and excludes transfers", () => {
+  assert.match(dashboard, /t\.type = 'income' THEN t\.amount_minor/);
+  assert.match(dashboard, /t\.type = 'expense' THEN t\.amount_minor/);
+  assert.match(dashboard, /t\.type IN \('income', 'expense'\)/);
+  assert.match(dashboard, /item\.incomeMinor - item\.expenseMinor/);
+  assert.doesNotMatch(dashboard, /t\.type = 'transfer' THEN t\.amount_minor/);
+});

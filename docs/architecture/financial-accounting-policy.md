@@ -1,25 +1,33 @@
 # Mobile Financial Accounting Policy
 
-## Purpose
+## Cash-flow convention
 
-BudgetNest Mobile keeps loan and subscription records separate from ordinary account transactions.
+BudgetNest records account movements as positive amounts with a transaction type that determines their direction:
 
-## Loan accounting
+- **Income is an inflow:** add the amount to the selected account.
+- **Expense is an outflow:** subtract the amount from the selected account.
+- **Transfer is internal movement:** subtract from the source account and add the same amount to the destination account. It does not increase or decrease combined balances, income, expenses, or net cash flow.
 
-- Creating a loan creates a loan record only. The principal does not automatically change the linked account balance.
-- Recording a loan payment creates a loan-payment history row only. It does not automatically create an ordinary expense transaction or change the linked account balance.
-- Loan payment allocation still tracks principal and interest inside the loan record.
-- If the user wants the cash movement to appear in account balances, they may record the corresponding ordinary income or expense transaction separately.
+Account balances are derived from opening balances plus non-deleted transaction movements. All calculations use integer minor units and currencies remain separate.
 
-## Subscription accounting
+## Linked financial workflows
 
-- Creating a subscription creates the recurring obligation only.
-- Recording a subscription payment creates a subscription-payment history row and advances the next billing date.
-- Subscription payments do not automatically create ordinary expense transactions or change account balances.
-- Deleting the latest processed cycle may roll the next billing date back when it is still the immediate next cycle; deleting an older cycle does not rewind later processed cycles.
+Linked workflows create exactly one corresponding account transaction so account balances and cash-flow reporting stay aligned, while dedicated screens retain their own detailed records:
 
-## Activity and history
+- Creating a loan records the principal as a cash inflow on the selected account. Recording a repayment records the full payment amount as a cash outflow. Loan payment allocation separately tracks principal and interest against the outstanding obligation.
+- Recording a subscription payment creates an expense transaction on its linked account/category and advances the next billing date.
+- Recording a savings-goal contribution creates an expense transaction on its linked account under the Savings category.
 
-Loan and subscription payment events are represented by their dedicated Activity events. They must not also appear as ordinary transaction entries, which would duplicate the same financial event.
+Loan principal is classified as an **account cash inflow** for cash-flow purposes; it is borrowed money, not earned income or profit. The Income total therefore means money received by the accounts, not necessarily taxable or earned revenue.
 
-Linked transaction IDs are therefore not generated for new loan or subscription records.
+Linked transaction rows are hidden from the ordinary Transactions list and unified financial History list where the dedicated loan, subscription, or goal history already represents the event. They remain included once in account balances, dashboard cash flow, reports, and applicable expense budgets. This avoids hiding real cash movement from totals while preventing duplicate activity rows.
+
+Deleting a linked payment or contribution removes/soft-deletes its corresponding transaction in the same database transaction. Deleting a loan also removes its principal inflow and associated payment outflows. Deleting a subscription or goal removes its linked cash movements.
+
+## Budgets and reports
+
+- Budgets count non-deleted expense transactions matching their account, expense category, and budget period. They never count income or transfers.
+- Dashboard and Reports sum non-deleted income and expense transactions by currency. Net cash flow is income inflows minus expense outflows.
+- Expense breakdowns include linked loan repayments, subscription payments, and savings contributions because each is a real outflow.
+- Transfers are excluded from income, expenses, and net cash flow because they only move money between the user's own accounts.
+- Different currencies are never added together.

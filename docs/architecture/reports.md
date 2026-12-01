@@ -1,9 +1,12 @@
-# Search, Filters & Financial Reports
+# Financial Reports
 
-## Phase 16
+The Reports screen summarizes account cash inflows, cash outflows, and net cash flow by currency for the current month, trailing three months, or current year.
 
-Activity search supports text matching across title, details, account, and category, plus transaction kind, date range, account-name, and category-name filters. The existing unified history list remains the source for financial activity.
+- **Income** is money entering accounts, including loan principal received. Loan proceeds are borrowed funds, not earned income or profit.
+- **Expenses** are money leaving accounts, including loan repayments, subscription payments, savings-goal contributions, and ordinary expenses.
+- **Net cash flow** is income minus expenses.
+- Transfers between the user's own accounts are excluded from income and expenses because they do not change combined funds.
+- Expense totals are grouped by category, including linked outflows, with transaction counts and proportional bars.
+- Monthly trends use the same inflow/outflow rules. All totals are grouped by currency; unlike currencies are never added together.
 
-The Reports screen summarizes income, expenses, and net cash flow by currency for the current month, trailing three months, or current year. Expense totals are grouped by category, with transaction counts and proportional bars. A monthly trend is shown for the current year. All totals are grouped by currency; unlike currencies are never added together.
-
-Reports are derived from non-deleted income and expense transactions. Transfers, loan repayments, subscription payments, and savings contributions are not counted as ordinary income or expenses, avoiding double counting with the transaction ledger. No schema migration or background processing is required.
+Reports use non-deleted cash-movement transactions as their source. Linked loan, subscription, and savings records contribute once through their corresponding transaction rows, even when those rows are hidden from the ordinary Transactions and unified History lists to avoid duplicate activity entries.

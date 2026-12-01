@@ -8,6 +8,7 @@ import { createGoalRepository } from "../src/database/repositories/goal-reposito
 import { createRecurringRepository } from "../src/database/repositories/recurring-repository";
 import { createSubscriptionRepository } from "../src/database/repositories/subscription-repository";
 import { createTransactionRepository } from "../src/database/repositories/transaction-repository";
+import { createReportRepository } from "../src/database/repositories/report-repository";
 import { createBackupRepository } from "../src/services/backup/backup-repository";
 import { calculateBackupChecksum } from "../src/services/backup/backup-integrity";
 
@@ -484,6 +485,82 @@ describe("financial workflow integration", () => {
   });
 });
 
+
+
+
+describe("cash-flow reporting semantics", () => {
+  it("counts all real account inflows and outflows once, while excluding internal transfers", async () => {
+    await withDatabase(async db => {
+      const loans = createLoanRepository(db as never);
+      const subscriptions = createSubscriptionRepository(db as never);
+      const goals = createGoalRepository(db as never);
+      const transactions = createTransactionRepository(db as never);
+      const reports = createReportRepository(db as never);
+
+      await loans.create({
+        id: "report-loan", name: "Borrowed funds", principalMinor: 100_000,
+        monthlyInterestRateBps: 1_000, interestType: "flat_rate", termMonths: 2,
+        startDate: "2026-01-01", dueDate: "2026-03-01", accountId: "cash",
+      });
+      await loans.recordPayment({
+        id: "report-loan-payment", loanId: "report-loan",
+        amountMinor: 60_000, paymentDate: "2026-01-10",
+      });
+
+      await subscriptions.create({
+        id: "report-subscription", name: "Streaming", amountMinor: 2_500,
+        billingCycle: "monthly", nextBillingDate: "2026-01-20",
+        accountId: "cash", categoryId: "cat-expense-bills",
+      });
+      await subscriptions.recordPayment({
+        id: "report-subscription-payment", subscriptionId: "report-subscription", amountMinor: 2_500,
+      });
+
+      await goals.create({
+        id: "report-goal", name: "Emergency savings", targetAmountMinor: 50_000, accountId: "cash",
+      });
+      await goals.addContribution({
+        id: "report-goal-contribution", goalId: "report-goal",
+        amountMinor: 5_000, contributedAt: "2026-01-10",
+      });
+
+      await transactions.create({
+        id: "report-income", accountId: "cash", categoryId: "cat-income-other",
+        type: "income", amountMinor: 4_000, description: "Cash received", occurredAt: "2026-01-05",
+      });
+      await transactions.create({
+        id: "report-expense", accountId: "cash", categoryId: "cat-expense-food",
+        type: "expense", amountMinor: 1_500, description: "Groceries", occurredAt: "2026-01-06",
+      });
+      await transactions.createTransfer({
+        groupId: "report-transfer", sourceAccountId: "cash", destinationAccountId: "bank",
+        amountMinor: 2_500, occurredAt: "2026-01-08",
+      });
+
+      const [summary] = await reports.summary("2026-01-01", "2026-01-31");
+      assert.deepEqual(summary, {
+        currencyCode: "PHP", incomeMinor: 104_000, expenseMinor: 69_000, netMinor: 35_000,
+      });
+
+      const categories = await reports.expensesByCategory("2026-01-01", "2026-01-31");
+      assert.equal(categories.reduce((sum, item) => sum + item.amountMinor, 0), 69_000);
+      assert.deepEqual(
+        new Set(categories.map(item => item.categoryName)),
+        new Set(["Loan payments", "Bills & utilities", "Savings", "Food & drinks"]),
+      );
+
+      const [trend] = await reports.monthlyTrend("2026-01-01", "2026-01-31");
+      assert.deepEqual(trend, {
+        month: "2026-01", currencyCode: "PHP", incomeMinor: 104_000, expenseMinor: 69_000,
+      });
+
+      const accounts = await createAccountRepository(db as never).listAll();
+      assert.equal(accounts.find(account => account.id === "cash")?.balanceMinor, 42_500);
+      assert.equal(accounts.find(account => account.id === "bank")?.balanceMinor, 7_500);
+      assert.equal(accounts.reduce((sum, account) => sum + account.balanceMinor, 0), 50_000);
+    });
+  });
+});
 
 describe("database performance indexes", () => {
   it("uses the active transaction ordering index for recent activity queries", async () => {
