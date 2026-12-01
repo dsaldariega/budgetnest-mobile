@@ -58,6 +58,16 @@ export function createGoalRepository(db: SQLiteDatabase) {
         "SELECT is_archived FROM accounts WHERE id = ?", input.accountId,
       );
       if (!account || account.is_archived) throw new Error("Choose an active account.");
+      const contributionCount = await db.getFirstAsync<{ count: number }>(
+        "SELECT COUNT(*) AS count FROM goal_contributions WHERE goal_id = ?", id,
+      );
+      if ((contributionCount?.count ?? 0) > 0) {
+        const current = await db.getFirstAsync<{ account_id: string }>("SELECT account_id FROM savings_goals WHERE id = ?", id);
+        if (!current) throw new Error("Goal was not found.");
+        if (current.account_id !== input.accountId) {
+          throw new Error("Linked account cannot be changed after contributions have been recorded.");
+        }
+      }
       const result = await db.runAsync(
         "UPDATE savings_goals SET name = ?, target_amount_minor = ?, target_date = ?, account_id = ?, updated_at = ? WHERE id = ? AND is_archived = 0",
         input.name.trim(), input.targetAmountMinor, input.targetDate ?? null, input.accountId, new Date().toISOString(), id,
@@ -86,10 +96,25 @@ export function createGoalRepository(db: SQLiteDatabase) {
         "SELECT is_archived FROM savings_goals WHERE id = ?", input.goalId,
       );
       if (!goal || goal.is_archived) throw new Error("Choose an active goal.");
-      await db.runAsync(
-        "INSERT INTO goal_contributions (id, goal_id, amount_minor, contributed_at, note, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        input.id, input.goalId, input.amountMinor, input.contributedAt, input.note ?? null, new Date().toISOString(),
+      const now = new Date().toISOString();
+      const goalRow = await db.getFirstAsync<{ name: string; account_id: string; is_archived: number }>(
+        "SELECT name, account_id, is_archived FROM savings_goals WHERE id = ?", input.goalId,
       );
+      if (!goalRow || goalRow.is_archived) throw new Error("Choose an active goal.");
+      const account = await db.getFirstAsync<{ is_archived: number }>("SELECT is_archived FROM accounts WHERE id = ?", goalRow.account_id);
+      if (!account || account.is_archived) throw new Error("Choose an active account.");
+      await db.withTransactionAsync(async () => {
+        await db.runAsync(
+          "INSERT INTO goal_contributions (id, goal_id, amount_minor, contributed_at, note, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+          input.id, input.goalId, input.amountMinor, input.contributedAt, input.note ?? null, now,
+        );
+        await db.runAsync(
+          "INSERT INTO transactions (id, account_id, category_id, transfer_group_id, transfer_direction, type, amount_minor, description, notes, occurred_at, created_at, updated_at) " +
+          "VALUES (?, ?, 'cat-expense-savings', NULL, NULL, 'expense', ?, ?, ?, ?, ?, ?)",
+          "goal-contribution-" + input.id, goalRow.account_id, input.amountMinor, "Savings goal: " + goalRow.name,
+          input.note?.trim() || null, input.contributedAt, now, now,
+        );
+      });
     },
     async getDeleteImpact(id: string): Promise<{ contributions: number }> {
       const goal = await db.getFirstAsync<{ id: string }>("SELECT id FROM savings_goals WHERE id = ?", id);
@@ -103,6 +128,11 @@ export function createGoalRepository(db: SQLiteDatabase) {
       const goal = await db.getFirstAsync<{ id: string }>("SELECT id FROM savings_goals WHERE id = ?", id);
       if (!goal) throw new Error("Goal was not found.");
       await db.withTransactionAsync(async () => {
+        const now = new Date().toISOString();
+        await db.runAsync(
+          "UPDATE transactions SET deleted_at = ?, updated_at = ? WHERE id IN (SELECT 'goal-contribution-' || id FROM goal_contributions WHERE goal_id = ?) AND deleted_at IS NULL",
+          now, now, id,
+        );
         await db.runAsync("DELETE FROM goal_contributions WHERE goal_id = ?", id);
         const result = await db.runAsync("DELETE FROM savings_goals WHERE id = ?", id);
         if (result.changes === 0) throw new Error("Goal was not found.");
