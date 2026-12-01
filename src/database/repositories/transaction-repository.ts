@@ -15,7 +15,7 @@ export type TransactionListItem = Transaction & {
 };
 
 export function isLinkedTransactionId(id: string): boolean {
-  return id.startsWith("loan-") || id.startsWith("loan-payment-") || id.startsWith("subscription-payment-");
+  return id.startsWith("loan-") || id.startsWith("loan-payment-") || id.startsWith("subscription-payment-") || id.startsWith("goal-contribution-");
 }
 
 function mapTransaction(row: TransactionRow): TransactionListItem {
