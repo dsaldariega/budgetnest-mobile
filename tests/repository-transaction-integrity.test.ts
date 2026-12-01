@@ -191,16 +191,26 @@ describe("repository transaction integrity", () => {
     assert.match(deletion, /isLinkedTransactionId\(id\)/);
   });
 
-  it("keeps loan and subscription records separate from ordinary transactions", () => {
+  it("links commitment cash flow to account transactions and protects those entries", () => {
     const loanSource = readSource("../src/database/repositories/loan-repository.ts");
     const subscriptionSource = readSource("../src/database/repositories/subscription-repository.ts");
-    const loanDelete = getMethodBody(loanSource, "async delete(id: string)");
-    const subscriptionDelete = getMethodBody(subscriptionSource, "async delete(id: string)");
+    const goalSource = readSource("../src/database/repositories/goal-repository.ts");
 
-    assert.doesNotMatch(loanDelete, /UPDATE transactions SET deleted_at/);
-    assert.doesNotMatch(subscriptionDelete, /UPDATE transactions SET deleted_at/);
-    assert.doesNotMatch(loanSource, /loan-payment-/);
-    assert.doesNotMatch(subscriptionSource, /subscription-payment-/);
+    assert.match(loanSource, /"loan-" \\+ input\\.id/);
+    assert.match(loanSource, /"loan-payment-" \\+ input\\.id/);
+    assert.match(loanSource, /cat-income-loan/);
+    assert.match(loanSource, /cat-expense-loan-payment/);
+
+    assert.match(subscriptionSource, /"subscription-payment-" \\+ input\\.id/);
+    assert.match(subscriptionSource, /UPDATE transactions SET deleted_at/);
+
+    assert.match(goalSource, /"goal-contribution-" \\+ input\\.id/);
+    assert.match(goalSource, /cat-expense-savings/);
+
+    const transactionSource = readSource("../src/database/repositories/transaction-repository.ts");
+    assert.match(transactionSource, /t\\.id NOT LIKE 'loan-%'/);
+    assert.match(transactionSource, /t\\.id NOT LIKE 'subscription-payment-%'/);
+    assert.match(transactionSource, /t\\.id NOT LIKE 'goal-contribution-%'/);
   });
 
 });
