@@ -167,6 +167,11 @@ describe("financial workflow integration", () => {
       assert.equal(loan.status, "paid");
       assert.equal(loan.remainingMinor, 0);
       assert.equal(payments.length, 2);
+      const loanCashFlowCount = await db.getFirstAsync<{ count: number }>(
+        "SELECT COUNT(*) AS count FROM transactions WHERE id IN (?, ?) AND deleted_at IS NULL",
+        "loan-payment-payment-1", "loan-payment-payment-2",
+      );
+      assert.equal(loanCashFlowCount?.count, 2);
       const loanPaymentActivity = await db.getFirstAsync<{ count: number }>(
         "SELECT COUNT(*) AS count FROM activity_logs WHERE entity_type = 'loan' AND entity_id = ? AND action = 'loan.payment_recorded'",
         "loan-1",
@@ -221,11 +226,11 @@ describe("financial workflow integration", () => {
       assert.equal(paymentActivity?.recorded, 1);
       assert.equal(paymentActivity?.deleted, 1);
 
-      const paymentTransactionCount = await db.getFirstAsync<{ count: number }>(
-        "SELECT COUNT(*) AS count FROM transactions WHERE id = ?",
+      const paymentTransaction = await db.getFirstAsync<{ deleted_at: string | null }>(
+        "SELECT deleted_at FROM transactions WHERE id = ?",
         "subscription-payment-subscription-payment-1",
       );
-      assert.equal(paymentTransactionCount?.count, 0);
+      assert.ok(paymentTransaction?.deleted_at);
 
       cash = (await createAccountRepository(db as never).listAll())
         .find(account => account.id === "cash");
@@ -260,8 +265,17 @@ describe("financial workflow integration", () => {
       assert.equal(transaction?.amount_minor, 5_000);
       assert.equal(transaction?.deleted_at, null);
 
-      const cash = (await createAccountRepository(db as never).listAll()).find(account => account.id === "cash");
+      let cash = (await createAccountRepository(db as never).listAll()).find(account => account.id === "cash");
       assert.equal(cash?.balanceMinor, 5_000);
+
+      await goals.delete("goal-1");
+      const linkedAfterDelete = await db.getFirstAsync<{ deleted_at: string | null }>(
+        "SELECT deleted_at FROM transactions WHERE id = ?",
+        "goal-contribution-contribution-1",
+      );
+      assert.ok(linkedAfterDelete?.deleted_at);
+      cash = (await createAccountRepository(db as never).listAll()).find(account => account.id === "cash");
+      assert.equal(cash?.balanceMinor, 10_000);
     });
   });
 
