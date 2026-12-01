@@ -141,7 +141,7 @@ export default function LoansScreen() {
         <View style={{ flex: 1, minWidth: 0 }}><Text style={{ color: p.primary, fontSize: 11, fontWeight: "800", letterSpacing: 1 }}>BORROWING</Text><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.title, { color: p.text }]}>Loans</Text></View>
         {loans.length > 0 ? <Pressable onPress={() => { resetForm(); setFormOpen(true); }} style={[s.add, { backgroundColor: p.primary }]}><Text style={[s.addText, { color: p.onPrimary }]}>+ Add</Text></Pressable> : null}
       </View>
-      <Text style={[s.sub, { color: p.textMuted }]}>Track flat-rate loans and repayments. Loan records are kept separate and don't change account balances.</Text>
+      <Text style={[s.sub, { color: p.textMuted }]}>Track flat-rate loans and repayments. Loan principal is added to the linked account, and repayments reduce that account balance.</Text>
       <ScrollView contentContainerStyle={{ gap: spacing.md, paddingBottom: 30 }}>
         {loans.length === 0 ? <View style={[s.empty, { backgroundColor: p.surface, borderColor: p.border }]}><Text style={[s.cardTitle, { color: p.text }]}>No loans yet</Text><Text style={{ color: p.textMuted, marginTop: 6, textAlign: "center" }}>Add a loan, link an account, and set repayment dates.</Text><Pressable onPress={() => { resetForm(); setFormOpen(true); }} style={[s.primary, { backgroundColor: p.primary }]}><Text style={[s.primaryText, { color: p.onPrimary }]}>Add a loan</Text></Pressable></View> :
         (loans ?? []).map(loan => <View key={loan.id} style={[s.card, { backgroundColor: p.surface, borderColor: p.border }]}>
@@ -226,7 +226,7 @@ export default function LoansScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <SafeAreaView style={[s.modal, { backgroundColor: p.background }]}><ScrollView contentContainerStyle={s.form} keyboardShouldPersistTaps="handled">
         <View style={s.header}><Text style={[s.modalTitle, { color: p.text }]}>Record payment</Text><Pressable onPress={() => setPaymentOpen(false)}><MaterialCommunityIcons name="close" size={23} color={p.textMuted} /></Pressable></View>
-        <Text style={[s.context, { color: p.textMuted }]}>This records a repayment against the loan. It does not change the linked account balance.</Text>
+        <Text style={[s.context, { color: p.textMuted }]}>This records the repayment and deducts it from the linked account balance.</Text>
         <Text style={[s.label, { color: p.text }]}>Amount *</Text><TextInput value={paymentAmount} onChangeText={setPaymentAmount} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={p.textMuted} style={[s.input, s.amount, { color: p.text, backgroundColor: p.surface, borderColor: p.border }]} />
         <DateField label="Payment date" required value={paymentDate} onChange={setPaymentDate} />
         <Text style={[s.label, { color: p.text }]}>Note (optional)</Text><TextInput value={paymentNote} onChangeText={setPaymentNote} placeholder="Optional note" placeholderTextColor={p.textMuted} style={[s.input, { color: p.text, backgroundColor: p.surface, borderColor: p.border }]} />
