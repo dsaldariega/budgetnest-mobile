@@ -25,7 +25,15 @@ describe("database migration integrity", () => {
     assert.match(sql, /ALTER TABLE loans ADD COLUMN category TEXT NOT NULL DEFAULT 'personal_cash'/i);
     assert.match(sql, /car_auto/);
     assert.match(sql, /housing_mortgage/);
-    assert.equal(DATABASE_SCHEMA_VERSION, 12);
+    assert.equal(DATABASE_SCHEMA_VERSION, 15);
+  });
+
+  it("does not re-add the transaction tombstone column already created by migration 1", () => {
+    const initialSql = migrations.find(migration => migration.version === 1)?.sql ?? "";
+    const syncSql = migrations.find(migration => migration.version === 13)?.sql ?? "";
+
+    assert.match(initialSql, /deleted_at TEXT/i);
+    assert.doesNotMatch(syncSql, /ALTER TABLE transactions ADD COLUMN deleted_at/i);
   });
 
   it("keeps migration descriptions and SQL non-empty", () => {
