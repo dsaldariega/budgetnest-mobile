@@ -1030,7 +1030,7 @@ export const migrations: DatabaseMigration[] = [
       ALTER TABLE accounts ADD COLUMN deleted_at TEXT;
       ALTER TABLE categories ADD COLUMN deleted_at TEXT;
       ALTER TABLE recurring_rules ADD COLUMN deleted_at TEXT;
-      ALTER TABLE transactions ADD COLUMN deleted_at TEXT;
+      -- transactions.deleted_at was introduced in migration 1 and retained by migration 2.
       ALTER TABLE budgets ADD COLUMN deleted_at TEXT;
       ALTER TABLE savings_goals ADD COLUMN deleted_at TEXT;
       ALTER TABLE goal_contributions ADD COLUMN deleted_at TEXT;
