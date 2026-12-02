@@ -1,57 +1,41 @@
-import type { SQLiteDatabase } from "expo-sqlite";
-import { SYNC_PROTOCOL_VERSION, SYNC_SCHEMA_VERSION, validateCanonicalSnapshot, type CanonicalRecord, type CanonicalSnapshot } from "./contract";
-
-const ZERO_DECIMAL = new Set(["BIF","CLP","DJF","GNF","ISK","JPY","KMF","KRW","PYG","RWF","UGX","VND","VUV","XAF","XOF","XPF"]);
-const THREE_DECIMAL = new Set(["BHD","IQD","JOD","KWD","LYD","OMR","TND"]);
-function currencyExponent(currency:string):number { const code=currency.toUpperCase(); if(!/^[A-Z]{3}$/.test(code))throw new Error("Unsupported currency code."); return ZERO_DECIMAL.has(code)?0:THREE_DECIMAL.has(code)?3:2; }
-function base(row:Record<string,unknown>):Pick<CanonicalRecord,"id"|"createdAt"|"updatedAt"|"deletedAt"> {
- return {id:String(row.id),createdAt:String(row.created_at),updatedAt:String(row.updated_at),...(row.deleted_at?{deletedAt:String(row.deleted_at)}:{})};
-}
-function account(row:Record<string,unknown>):CanonicalRecord {
- const type=row.type==="credit_card"?"credit":row.type;
- return {...base(row),name:String(row.name),accountType:type,currencyCode:String(row.currency_code).toUpperCase(),
- openingBalanceMinor:Number(row.opening_balance_minor),isArchived:Number(row.is_archived)===1};
-}
-function category(row:Record<string,unknown>):CanonicalRecord {
- return {...base(row),name:String(row.name),type:String(row.type),icon:row.icon??null,color:row.color??null,isSystem:Number(row.is_system)===1,
- ...(row.source_name!==null&&row.source_name!==undefined?{sourceName:row.source_name}:{})};
-}
+import type {SQLiteDatabase} from "expo-sqlite";
+import{SYNC_PROTOCOL_VERSION,SYNC_SCHEMA_VERSION,validateCanonicalSnapshot,type CanonicalRecord,type CanonicalSnapshot}from"./contract";
+const ZERO_DECIMAL=new Set(["BIF","CLP","DJF","GNF","ISK","JPY","KMF","KRW","PYG","RWF","UGX","VND","VUV","XAF","XOF","XPF"]);
+const THREE_DECIMAL=new Set(["BHD","IQD","JOD","KWD","LYD","OMR","TND"]);
+function currencyExponent(c:string):number{const x=c.toUpperCase();if(!/^[A-Z]{3}$/.test(x))throw new Error("Unsupported currency code.");return ZERO_DECIMAL.has(x)?0:THREE_DECIMAL.has(x)?3:2;}
+function base(r:Record<string,unknown>):Pick<CanonicalRecord,"id"|"createdAt"|"updatedAt"|"deletedAt">{return{id:String(r.id),createdAt:String(r.created_at),updatedAt:String(r.updated_at),...(r.deleted_at?{deletedAt:String(r.deleted_at)}:{})};}
+function amount(v:number,c:string,label:string):number{const exp=currencyExponent(c),minor=Math.round((v+Number.EPSILON)*10**exp);if(!Number.isFinite(v)||!Number.isSafeInteger(minor)||Math.abs(v*10**exp-minor)>1e-7)throw new Error(label+" exceeds currency precision.");return minor;}
+function account(r:Record<string,unknown>):CanonicalRecord{return{...base(r),name:String(r.name),accountType:r.type==="credit_card"?"credit":r.type,currencyCode:String(r.currency_code).toUpperCase(),openingBalanceMinor:Number(r.opening_balance_minor),isArchived:Number(r.is_archived)===1};}
+function category(r:Record<string,unknown>):CanonicalRecord{return{...base(r),name:String(r.name),type:String(r.type),icon:r.icon??null,color:r.color??null,isSystem:Number(r.is_system)===1,...(r.source_name!==null&&r.source_name!==undefined?{sourceName:r.source_name}:{})};}
 const LINKED_TRANSACTION_PREFIXES=["loan-","loan-payment-","subscription-payment-","goal-contribution-"];
-export function isPlatformLinkedTransaction(id:string):boolean{return LINKED_TRANSACTION_PREFIXES.some(prefix=>id.startsWith(prefix));}
-export function assertTwoDecimalCurrency(currency:string):void {
- if(currencyExponent(currency)!==2)throw new Error("This platform stores transaction amounts at two decimal places; this currency requires a different precision and cannot be exported losslessly yet.");
+export function isPlatformLinkedTransaction(id:string):boolean{return LINKED_TRANSACTION_PREFIXES.some(p=>id.startsWith(p));}
+export function assertTwoDecimalCurrency(c:string):void{if(currencyExponent(c)!==2)throw new Error("This platform stores transaction amounts at two decimal places; this currency requires a different precision and cannot be exported losslessly yet.");}
+export function mobileTransactionToCanonical(r:Record<string,unknown>):CanonicalRecord{
+ const c=String(r.currency_code).toUpperCase();assertTwoDecimalCurrency(c);const n=Number(r.amount_minor);if(!Number.isSafeInteger(n)||n<0)throw new Error("Transaction has an invalid minor-unit amount.");
+ const t=String(r.type),g=r.transfer_group_id??null,d=r.transfer_direction??null;if(t==="transfer"&&(!g||!d))throw new Error("Transfer is missing its pair metadata.");if(t!=="transfer"&&(g||d))throw new Error("Non-transfer transaction contains transfer metadata.");
+ return{...base(r),accountId:String(r.account_id),categoryId:r.category_id===null?null:String(r.category_id),transferGroupId:g,transferDirection:d,type:t,amountMinor:n,description:String(r.description??""),notes:r.notes===null?null:String(r.notes??""),occurredAt:String(r.occurred_at),currencyCode:c};
 }
-export function mobileTransactionToCanonical(row:Record<string,unknown>):CanonicalRecord {
- const currency=String(row.currency_code).toUpperCase(); assertTwoDecimalCurrency(currency);
- const amount=Number(row.amount_minor);
- if(!Number.isSafeInteger(amount)||amount<0)throw new Error("Transaction has an invalid minor-unit amount.");
- const type=String(row.type);
- const group=row.transfer_group_id??null,direction=row.transfer_direction??null;
- if(type==="transfer"&&(!group||!direction))throw new Error("Transfer is missing its pair metadata.");
- if(type!=="transfer"&&(group||direction))throw new Error("Non-transfer transaction contains transfer metadata.");
- return {...base(row),accountId:String(row.account_id),categoryId:row.category_id===null?null:String(row.category_id),
- transferGroupId:group,transferDirection:direction,type,amountMinor:amount,description:String(row.description??""),
- notes:row.notes===null?null:String(row.notes??""),occurredAt:String(row.occurred_at),currencyCode:currency};
+export function assertCanonicalTransferPairs(rows:CanonicalRecord[]):void{const groups=new Map<string,CanonicalRecord[]>();for(const r of rows)if(r.type==="transfer"){const g=r.transferGroupId;if(typeof g!=="string"||!g)throw new Error(`Transfer ${r.id} is missing a transfer group.`);groups.set(g,[...(groups.get(g)??[]),r]);}for(const[g,p]of groups){const d=p.map(x=>x.transferDirection).sort().join(",");if(p.length!==2||d!=="in,out"||p[0].accountId===p[1].accountId||p[0].amountMinor!==p[1].amountMinor||p[0].currencyCode!==p[1].currencyCode||p[0].deletedAt!==p[1].deletedAt)throw new Error(`Transfer group ${g} is incomplete or inconsistent.`);}}
+function budget(r:Record<string,unknown>,currency:string):CanonicalRecord{return{...base(r),name:String(r.name??""),accountId:String(r.account_id),categoryId:String(r.category_id),period:String(r.period),startDate:String(r.start_date),endDate:r.end_date===null?null:String(r.end_date),amountMinor:Number(r.amount_minor),rolloverEnabled:Number(r.rollover_enabled)===1,currencyCode:currency};}
+function goal(r:Record<string,unknown>,currency:string,contributionTotal:number):CanonicalRecord{
+ const legacy=Number(r.legacy_current_amount_minor??0);
+ return{...base(r),name:String(r.name),targetAmountMinor:Number(r.target_amount_minor),currentAmountMinor:legacy+contributionTotal,targetDate:r.target_date===null?null:String(r.target_date),status:Number(r.is_archived)===1?"archived":"active",accountId:String(r.account_id),currencyCode:currency,icon:r.icon??null,color:r.color??null};
 }
-export function assertCanonicalTransferPairs(rows:CanonicalRecord[]):void {
- const groups=new Map<string,CanonicalRecord[]>();
- for(const row of rows)if(row.type==="transfer"){const group=row.transferGroupId;if(typeof group!=="string"||!group)throw new Error(`Transfer ${row.id} is missing a transfer group.`);groups.set(group,[...(groups.get(group)??[]),row]);}
- for(const [group,pair] of groups){const directions=pair.map(row=>row.transferDirection).sort().join(",");
- if(pair.length!==2||directions!=="in,out"||pair[0].accountId===pair[1].accountId||pair[0].amountMinor!==pair[1].amountMinor||
- pair[0].currencyCode!==pair[1].currencyCode||pair[0].deletedAt!==pair[1].deletedAt)throw new Error(`Transfer group ${group} is incomplete or inconsistent.`);}
-}
-/** Read-only export. Transaction snapshots include account and category dependencies. */
-export async function createMobileCanonicalSnapshot(db:SQLiteDatabase,deviceId:string,collections:("accounts"|"categories"|"transactions")[]=["accounts","categories","transactions"],exportedAt=new Date().toISOString()):Promise<CanonicalSnapshot>{
+function contribution(r:Record<string,unknown>):CanonicalRecord{return{...base(r),goalId:String(r.goal_id),amountMinor:Number(r.amount_minor),contributedAt:String(r.contributed_at),note:r.note===null?null:String(r.note??"")};}
+/** Read-only snapshot adapter. Related collections are exported together to keep references resolvable. */
+export async function createMobileCanonicalSnapshot(db:SQLiteDatabase,deviceId:string,collections:("accounts"|"categories"|"transactions"|"budgets"|"savings_goals"|"goal_contributions")[]=["accounts","categories","transactions","budgets","savings_goals","goal_contributions"],exportedAt=new Date().toISOString()):Promise<CanonicalSnapshot>{
  if(!deviceId.trim())throw new Error("A stable device ID is required.");
- if(collections.includes("transactions")&&(!collections.includes("accounts")||!collections.includes("categories")))throw new Error("Transaction snapshots must include accounts and categories.");
- const snapshot:CanonicalSnapshot={format:"budgetnest.sync-snapshot",protocolVersion:SYNC_PROTOCOL_VERSION,schemaVersion:SYNC_SCHEMA_VERSION,exportedAt,deviceId,collections:{}};
- if(collections.includes("accounts")){const rows=await db.getAllAsync<Record<string,unknown>>("SELECT * FROM accounts");snapshot.collections.accounts=rows.map(account);
- for(const row of snapshot.collections.accounts){currencyExponent(String(row.currencyCode));if(!Number.isSafeInteger(row.openingBalanceMinor))throw new Error("Invalid account opening balance.");}}
- if(collections.includes("categories")){const rows=await db.getAllAsync<Record<string,unknown>>("SELECT * FROM categories");snapshot.collections.categories=rows.map(category);}
- if(collections.includes("transactions")){
- const rows=await db.getAllAsync<Record<string,unknown>>("SELECT t.*, a.currency_code FROM transactions t JOIN accounts a ON a.id=t.account_id");
- const mapped=rows.filter(row=>!isPlatformLinkedTransaction(String(row.id))).map(mobileTransactionToCanonical);
- assertCanonicalTransferPairs(mapped);snapshot.collections.transactions=mapped;
- }
- validateCanonicalSnapshot(snapshot);return snapshot;
+ const needsAccounts=collections.some(x=>["transactions","budgets","savings_goals","goal_contributions"].includes(x)),needsCategories=collections.some(x=>["transactions","budgets"].includes(x));
+ if(needsAccounts&&!collections.includes("accounts"))throw new Error("Financial snapshots must include accounts.");
+ if(needsCategories&&!collections.includes("categories"))throw new Error("Transaction and budget snapshots must include categories.");
+ const s:CanonicalSnapshot={format:"budgetnest.sync-snapshot",protocolVersion:SYNC_PROTOCOL_VERSION,schemaVersion:SYNC_SCHEMA_VERSION,exportedAt,deviceId,collections:{}};
+ const accounts=collections.includes("accounts")?await db.getAllAsync<Record<string,unknown>>("SELECT * FROM accounts"):[],categories=collections.includes("categories")?await db.getAllAsync<Record<string,unknown>>("SELECT * FROM categories"):[];
+ const accountMap=new Map(accounts.map(a=>[String(a.id),String(a.currency_code).toUpperCase()]));
+ if(collections.includes("accounts")){s.collections.accounts=accounts.map(account);for(const a of s.collections.accounts){currencyExponent(String(a.currencyCode));if(!Number.isSafeInteger(a.openingBalanceMinor))throw new Error("Invalid account opening balance.");}}
+ if(collections.includes("categories"))s.collections.categories=categories.map(category);
+ if(collections.includes("transactions")){const rows=await db.getAllAsync<Record<string,unknown>>("SELECT t.*,a.currency_code FROM transactions t JOIN accounts a ON a.id=t.account_id");const mapped=rows.filter(r=>!isPlatformLinkedTransaction(String(r.id))).map(mobileTransactionToCanonical);assertCanonicalTransferPairs(mapped);s.collections.transactions=mapped;}
+ if(collections.includes("budgets")){const rows=await db.getAllAsync<Record<string,unknown>>("SELECT * FROM budgets");s.collections.budgets=rows.map(r=>{const c=accountMap.get(String(r.account_id));if(!c)throw new Error(`Budget ${r.id} references a missing account.`);currencyExponent(c);return budget(r,c);});}
+ if(collections.includes("savings_goals")){const rows=await db.getAllAsync<Record<string,unknown>>("SELECT * FROM savings_goals");const contributionRows=await db.getAllAsync<Record<string,unknown>>("SELECT goal_id,amount_minor FROM goal_contributions WHERE deleted_at IS NULL");const totals=new Map<string,number>();for(const r of contributionRows)totals.set(String(r.goal_id),(totals.get(String(r.goal_id))??0)+Number(r.amount_minor));s.collections.savings_goals=rows.map(r=>{const c=accountMap.get(String(r.account_id));if(!c)throw new Error(`Goal ${r.id} references a missing account.`);currencyExponent(c);return goal(r,c,totals.get(String(r.id))??0);});}
+ if(collections.includes("goal_contributions")){const rows=await db.getAllAsync<Record<string,unknown>>("SELECT * FROM goal_contributions");s.collections.goal_contributions=rows.map(contribution);}
+ validateCanonicalSnapshot(s);return s;
 }
