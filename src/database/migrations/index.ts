@@ -1045,6 +1045,22 @@ export const migrations: DatabaseMigration[] = [
       ALTER TABLE app_settings ADD COLUMN created_at TEXT NOT NULL DEFAULT '2026-12-02T00:00:00.000Z';
     `,
   },
+  {
+    version: 14,
+    description: "Add update timestamps to payment history for portable backups",
+    sql: `
+      ALTER TABLE loan_payments ADD COLUMN updated_at TEXT NOT NULL DEFAULT '2026-12-02T00:00:00.000Z';
+      ALTER TABLE subscription_payments ADD COLUMN updated_at TEXT NOT NULL DEFAULT '2026-12-02T00:00:00.000Z';
+    `,
+  },
+  {
+    version: 15,
+    description: "Preserve loan payment allocation method in portable backups",
+    sql: `
+      ALTER TABLE loan_payments ADD COLUMN allocation_method TEXT NOT NULL DEFAULT 'automatic'
+        CHECK (allocation_method IN ('automatic', 'manual'));
+    `,
+  },
 ];
 
 export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {

@@ -8,7 +8,10 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { createBackupRepository } from "@/services/backup/backup-repository";
-import { createBackupFilename, parseBackup } from "@/services/backup/backup-format";
+import { createCompleteMobileCanonicalSnapshot } from "@/sync/complete-adapters";
+import { validateCanonicalSnapshot } from "@/sync/contract";
+import { restoreCompleteMobileCanonicalSnapshot } from "@/sync/complete-import";
+import { parseBackup } from "@/services/backup/backup-format";
 import { useGoogleAuth } from "@/context/google-auth-context";
 import { hasInternetConnection } from "@/services/google/google-connectivity";
 import { createSettingsRepository, DEFAULT_CURRENCY_CODE, SUPPORTED_DEFAULT_CURRENCIES, type DefaultCurrencyCode } from "@/database/repositories/settings-repository";
@@ -24,6 +27,7 @@ import { typography, spacing, radius } from "@/theme/tokens";
 import { useToast } from "@/context/toast-context";
 
 const formatCount = (value: number) => new Intl.NumberFormat("en-PH").format(value);
+function parseAnyBackup(text:string){let value:unknown;try{value=JSON.parse(text);}catch{throw new Error("The selected backup is not valid JSON.");}if(typeof value==="object"&&value!==null&&"format" in value&&(value as {format?:unknown}).format==="budgetnest.sync-snapshot"){validateCanonicalSnapshot(value);const s=value as {exportedAt:string;collections:Record<string,unknown[]>};return{kind:"canonical" as const,value,exportedAt:s.exportedAt,appVersion:"Portable snapshot v1",recordCount:Object.values(s.collections).reduce((n,rows)=>n+(Array.isArray(rows)?rows.length:0),0)};}const b=parseBackup(text);return{kind:"legacy" as const,value,exportedAt:b.metadata.exportedAt,appVersion:b.metadata.appVersion,recordCount:Object.values(b.metadata.recordCounts).reduce((n,x)=>n+x,0)};}
 
 export default function SettingsScreen() {
   const db = useSQLiteContext();
@@ -114,8 +118,9 @@ export default function SettingsScreen() {
     setError("");
     setBusy(true);
     try {
-      const json = await createBackupRepository(db, Constants.expoConfig?.version ?? "unknown").exportJson();
-      const filename = createBackupFilename();
+      const snapshot = await createCompleteMobileCanonicalSnapshot(db, "mobile-" + Platform.OS);
+      const json = JSON.stringify(snapshot, null, 2);
+      const filename = "budgetnest-portable-" + snapshot.exportedAt.slice(0, 10) + ".json";
 
       if (Platform.OS === "android") {
         const permission = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
@@ -159,12 +164,12 @@ export default function SettingsScreen() {
       const text = await FileSystem.readAsStringAsync(selection.assets[0].uri, {
         encoding: FileSystem.EncodingType.UTF8,
       });
-      const backup = parseBackup(text);
+      const backup = parseAnyBackup(text);
       setRestoreSource("Phone Storage");
       setRestoreText(text);
-      setRestoreExportedAt(backup.metadata.exportedAt);
-      setRestoreAppVersion(backup.metadata.appVersion);
-      setRestoreRecordCount(Object.values(backup.metadata.recordCounts).reduce((total, count) => total + count, 0));
+      setRestoreExportedAt(backup.exportedAt);
+      setRestoreAppVersion(backup.appVersion);
+      setRestoreRecordCount(backup.recordCount);
       setRestoreSourceOpen(false);
       setConfirmRestore(true);
     } catch (e) {
@@ -188,12 +193,12 @@ export default function SettingsScreen() {
         return;
       }
 
-      const backup = parseBackup(text);
+      const backup = parseAnyBackup(text);
       setRestoreSource("Google Drive");
       setRestoreText(text);
-      setRestoreExportedAt(backup.metadata.exportedAt);
-      setRestoreAppVersion(backup.metadata.appVersion);
-      setRestoreRecordCount(Object.values(backup.metadata.recordCounts).reduce((total, count) => total + count, 0));
+      setRestoreExportedAt(backup.exportedAt);
+      setRestoreAppVersion(backup.appVersion);
+      setRestoreRecordCount(backup.recordCount);
       setConfirmRestore(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to read the Google Drive backup.");
@@ -207,7 +212,9 @@ export default function SettingsScreen() {
     setError("");
     setBusy(true);
     try {
-      await createBackupRepository(db, Constants.expoConfig?.version ?? "unknown").restoreJson(restoreText);
+      const selected = parseAnyBackup(restoreText);
+      if (selected.kind === "canonical") await restoreCompleteMobileCanonicalSnapshot(db, selected.value);
+      else await createBackupRepository(db, Constants.expoConfig?.version ?? "unknown").restoreJson(restoreText);
       await setPreference(await createSettingsRepository(db).getThemePreference());
       setConfirmRestore(false);
       setRestoreText(null);
@@ -363,7 +370,7 @@ export default function SettingsScreen() {
               <Text style={[styles.secondaryText, { color: palette.text }]}>Restore</Text>
             </Pressable>
           </View>
-          <Text style={[styles.note, { color: palette.textMuted }]}>Phone Storage works offline. Google Drive is optional and uses the connected Google account.</Text>
+          <Text style={[styles.note, { color: palette.textMuted }]}>Phone Storage works offline. Backup files, including Google Drive backups, are not encrypted by BudgetNest; anyone with access to a file can read its contents. Google Drive is optional and uses the connected Google account.</Text>
         </View>
 
         <TransactionDataTools onImported={() => void loadSettings()} />
