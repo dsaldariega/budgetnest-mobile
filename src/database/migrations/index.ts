@@ -1022,6 +1022,29 @@ export const migrations: DatabaseMigration[] = [
         CHECK (category IN ('personal_cash', 'car_auto', 'housing_mortgage', 'other'));
     `,
   },
+
+  {
+    version: 13,
+    description: "Add replicated tombstones and canonical timestamps to sync collections",
+    sql: `
+      ALTER TABLE accounts ADD COLUMN deleted_at TEXT;
+      ALTER TABLE categories ADD COLUMN deleted_at TEXT;
+      ALTER TABLE recurring_rules ADD COLUMN deleted_at TEXT;
+      ALTER TABLE transactions ADD COLUMN deleted_at TEXT;
+      ALTER TABLE budgets ADD COLUMN deleted_at TEXT;
+      ALTER TABLE savings_goals ADD COLUMN deleted_at TEXT;
+      ALTER TABLE goal_contributions ADD COLUMN deleted_at TEXT;
+      ALTER TABLE goal_contributions ADD COLUMN updated_at TEXT NOT NULL DEFAULT '2026-12-02T00:00:00.000Z';
+      ALTER TABLE subscriptions ADD COLUMN deleted_at TEXT;
+      ALTER TABLE subscription_payments ADD COLUMN deleted_at TEXT;
+      ALTER TABLE loans ADD COLUMN deleted_at TEXT;
+      ALTER TABLE loan_payments ADD COLUMN deleted_at TEXT;
+      ALTER TABLE activity_logs ADD COLUMN deleted_at TEXT;
+      ALTER TABLE activity_logs ADD COLUMN updated_at TEXT NOT NULL DEFAULT '2026-12-02T00:00:00.000Z';
+      ALTER TABLE app_settings ADD COLUMN deleted_at TEXT;
+      ALTER TABLE app_settings ADD COLUMN created_at TEXT NOT NULL DEFAULT '2026-12-02T00:00:00.000Z';
+    `,
+  },
 ];
 
 export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {
