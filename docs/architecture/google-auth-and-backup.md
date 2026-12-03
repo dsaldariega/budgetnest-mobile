@@ -14,11 +14,13 @@ BudgetNest remains local-first. Google authentication is optional and exists to 
 
 ### Backup access
 
-Backup and restore are hidden from Settings until a Google account is signed in.
+Phone Storage backup and restore remain available without Google. Google Drive backup and restore require the user to connect a Google account and grant the Drive app-data permission when prompted.
 
 When the user chooses a backup feature, BudgetNest requests the narrow Google Drive app-data scope. This stores the application's backup in Google's private application-data area rather than exposing the backup as a normal Drive document.
 
-The app uses the existing versioned JSON backup format. Google Drive is only a transport/storage destination; SQLite remains the source of truth.
+New Google Drive backups use the shared `budgetnest.sync-snapshot` portable JSON format and the same `budgetnest-portable-v1.json` filename as BudgetNest Web. Google Drive is only a manual backup destination; SQLite remains the source of truth.
+
+Restore checks for the shared portable backup first. If it is not present, the app falls back to the previous mobile-only `budgetnest-backup.json` file so existing users can still recover older backups. Back up and restore are explicit user actions: there is no background upload, live synchronization, or automatic merge.
 
 **Current security limitation:** this backup is not end-to-end encrypted. Its checksum detects accidental corruption but does not protect confidentiality or prove authenticity. Do not treat the existing Drive backup as a confidential encrypted backup. Encryption and recovery must be implemented before that claim is made.
 
@@ -56,17 +58,9 @@ The `GOOGLE_IOS_URL_SCHEME` value is the reversed iOS OAuth client ID (the `REVE
 
 Do not commit the real `.env` file or OAuth secrets/credentials to Git.
 
-## Approved encrypted synchronization target
+## Deferred security work
 
-The target extends backup into optional user-owned synchronization:
-- Automatic synchronization when Drive and network access are available.
-- Manual Sync remains available.
-- Immutable encrypted change batches and encrypted snapshots stored in the user's Drive app-data area.
-- AES-256-GCM envelope encryption with a random data-encryption key.
-- Both a user-created recovery passphrase and optional downloadable recovery-key file independently protect the same data-encryption key.
-- The recovery-key file is generated locally and is not automatically uploaded to Drive.
-- No plaintext financial records or recovery secrets are sent to a BudgetNest-operated backend.
-- Disconnecting Drive never deletes local data.
+Encryption and recovery-key handling are deferred to the final security-hardening phase. Until then, Google Drive backups are plain JSON. Anyone with access to the backup data can read its contents. BudgetNest does not perform live synchronization or automatic conflict resolution.
 
 See [Cross-platform data, encryption, and synchronization](cross-platform-sync.md) for the complete target design.
 

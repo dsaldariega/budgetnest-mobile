@@ -100,7 +100,8 @@ export default function SettingsScreen() {
     setBusy(true);
     try {
       if (!user) await signIn();
-      const json = await createBackupRepository(db, Constants.expoConfig?.version ?? "unknown").exportJson();
+      const snapshot = await createCompleteMobileCanonicalSnapshot(db, "mobile-" + Platform.OS);
+      const json = JSON.stringify(snapshot, null, 2);
       const { uploadBackupToGoogleDrive } = await import("@/services/google/google-drive-service");
       await uploadBackupToGoogleDrive(json);
       showToast("Backup completed successfully.", "success");
@@ -370,7 +371,7 @@ export default function SettingsScreen() {
               <Text style={[styles.secondaryText, { color: palette.text }]}>Restore</Text>
             </Pressable>
           </View>
-          <Text style={[styles.note, { color: palette.textMuted }]}>Phone Storage works offline. Backup files, including Google Drive backups, are not encrypted by BudgetNest; anyone with access to a file can read its contents. Google Drive is optional and uses the connected Google account.</Text>
+          <Text style={[styles.note, { color: palette.textMuted }]}>Backups are manual copies, not live sync. Restore replaces this device's local data. Backup files, including Google Drive backups, are not encrypted by BudgetNest; anyone with access to a file can read their contents.</Text>
         </View>
 
         <TransactionDataTools onImported={() => void loadSettings()} />

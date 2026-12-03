@@ -1,9 +1,12 @@
 import { getDriveAccessToken } from "./google-auth";
+import {
+  LEGACY_BACKUP_FILENAME,
+  PORTABLE_BACKUP_FILENAME,
+} from "./google-drive-backup-contract";
 
 const DRIVE_FILES_ENDPOINT = "https://www.googleapis.com/drive/v3/files";
 const DRIVE_UPLOAD_ENDPOINT =
   "https://www.googleapis.com/upload/drive/v3/files";
-const BACKUP_FILENAME = "budgetnest-backup.json";
 const BACKUP_MIME_TYPE = "application/json";
 
 type DriveFile = {
@@ -44,11 +47,10 @@ async function driveRequest(
   return response;
 }
 
-async function findExistingBackup(): Promise<DriveFile | null> {
+async function findBackup(filename: string): Promise<DriveFile | null> {
   const query = encodeURIComponent(
-    `name = '${BACKUP_FILENAME}' and 'appDataFolder' in parents and trashed = false`,
+    `name = '${filename}' and 'appDataFolder' in parents and trashed = false`,
   );
-
   const response = await driveRequest(
     `${DRIVE_FILES_ENDPOINT}?spaces=appDataFolder&q=${query}&pageSize=10&fields=files(id,name,modifiedTime)`,
   );
@@ -81,11 +83,11 @@ function createMultipartBody(
 }
 
 export async function uploadBackupToGoogleDrive(json: string): Promise<void> {
-  const existing = await findExistingBackup();
+  const existing = await findBackup(PORTABLE_BACKUP_FILENAME);
   const boundary = `budgetnest-${Date.now()}`;
   const body = createMultipartBody(
     {
-      name: BACKUP_FILENAME,
+      name: PORTABLE_BACKUP_FILENAME,
       mimeType: BACKUP_MIME_TYPE,
       ...(existing ? {} : { parents: ["appDataFolder"] }),
     },
@@ -110,21 +112,34 @@ export async function uploadBackupToGoogleDrive(json: string): Promise<void> {
   }
 }
 
-export async function downloadLatestBackupFromGoogleDrive(): Promise<string | null> {
-  const existing = await findExistingBackup();
-  if (!existing) return null;
-
+async function downloadBackup(file: DriveFile): Promise<string> {
   const response = await driveRequest(
-    `${DRIVE_FILES_ENDPOINT}/${existing.id}?alt=media`,
+    `${DRIVE_FILES_ENDPOINT}/${file.id}?alt=media`,
   );
-
   if (!response.ok) {
     throw new Error(`Unable to download the Google Drive backup (${response.status}).`);
   }
-
   return response.text();
 }
 
+/**
+ * Prefer the shared portable Web/Mobile snapshot. If it is not present,
+ * fall back to the previous mobile-only backup so existing users can restore it.
+ */
+export async function downloadLatestBackupFromGoogleDrive(): Promise<string | null> {
+  const portable = await findBackup(PORTABLE_BACKUP_FILENAME);
+  if (portable) return downloadBackup(portable);
+
+  const legacy = await findBackup(LEGACY_BACKUP_FILENAME);
+  if (legacy) return downloadBackup(legacy);
+
+  return null;
+}
+
 export function getGoogleDriveBackupFilename(): string {
-  return BACKUP_FILENAME;
+  return PORTABLE_BACKUP_FILENAME;
+}
+
+export function getLegacyGoogleDriveBackupFilename(): string {
+  return LEGACY_BACKUP_FILENAME;
 }
