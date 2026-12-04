@@ -4,7 +4,7 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
 import { DatabaseProvider } from "@/database/provider";
-import { GoogleAuthProvider } from "@/context/google-auth-context";
+import { GoogleDriveProvider } from "@/context/google-drive-context";
 import { ThemePreferenceProvider } from "@/context/theme-context";
 import { useAppTheme } from "@/theme/use-app-theme";
 import { ToastProvider } from "@/context/toast-context";
@@ -55,11 +55,11 @@ export default function RootLayout() {
   return (
     <DatabaseProvider>
       <ThemePreferenceProvider>
-        <GoogleAuthProvider>
+        <GoogleDriveProvider>
           <ToastProvider>
             <RootNavigator />
           </ToastProvider>
-        </GoogleAuthProvider>
+        </GoogleDriveProvider>
       </ThemePreferenceProvider>
     </DatabaseProvider>
   );

@@ -1,21 +1,8 @@
 import { useRef, useState, type ComponentRef } from "react";
-import {
-  useWindowDimensions,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  ActivityIndicator,
-  Image,
-  View,
-} from "react-native";
+import { useWindowDimensions, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useGoogleAuth } from "@/context/google-auth-context";
-import { hasInternetConnection } from "@/services/google/google-connectivity";
 import { BudgetNestBrand } from "@/components/ui/budgetnest-brand";
 import { useAppTheme } from "@/theme/use-app-theme";
 
@@ -31,8 +18,8 @@ const slides = [
     icon: "chart-box-outline" as const,
   },
   {
-    title: "Want to back up your data with Google?",
-    description: "Optional: connect Google now to back up and restore on Google Drive, or jump straight in.",
+    title: "Your data stays on your device.",
+    description: "Your records stay in local storage. When you want an extra copy, you can manually back up or restore through Google Drive in Settings.",
     icon: "google-drive" as const,
   },
 ];
@@ -41,27 +28,11 @@ export default function WelcomeScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { palette } = useAppTheme();
-  const { signIn, signingIn, error: googleError } = useGoogleAuth();
   const [activeIndex, setActiveIndex] = useState(0);
-  const [connectError, setConnectError] = useState("");
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const lastSlide = activeIndex === slides.length - 1;
 
   const explore = () => router.replace("/(tabs)");
-
-  const connectGoogle = async () => {
-    setConnectError("");
-    if (!(await hasInternetConnection())) {
-      setConnectError("Connect to the internet to connect with Google.");
-      return;
-    }
-    try {
-      await signIn();
-      router.replace("/(tabs)");
-    } catch (error) {
-      setConnectError(error instanceof Error ? error.message : googleError || "Unable to connect with Google.");
-    }
-  };
 
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const next = Math.round(event.nativeEvent.contentOffset.x / width);
@@ -99,33 +70,10 @@ export default function WelcomeScreen() {
 
             {index === slides.length - 1 ? (
               <View style={styles.slideActions}>
-                <Pressable
-                  onPress={explore}
-                  style={[styles.primaryButton, { backgroundColor: palette.primary }]}
-                >
-                  <Text style={[styles.primaryButtonText, { color: palette.onPrimary }]}>Start Without Google</Text>
+                <Pressable onPress={explore} style={[styles.primaryButton, { backgroundColor: palette.primary }]}>
+                  <Text style={[styles.primaryButtonText, { color: palette.onPrimary }]}>Start using BudgetNest</Text>
+                  <MaterialCommunityIcons name="arrow-right" size={18} color={palette.onPrimary} />
                 </Pressable>
-
-                <Pressable
-                  disabled={signingIn}
-                  onPress={() => void connectGoogle()}
-                  style={[styles.googleButton, { opacity: signingIn ? 0.6 : 1 }]}
-                >
-                  {signingIn ? (
-                    <ActivityIndicator color="#4285F4" />
-                  ) : (
-                    <Image
-                      source={require("../assets/google-g-logo.png")}
-                      style={styles.googleLogo}
-                      accessibilityLabel="Google logo"
-                    />
-                  )}
-                  <Text style={styles.googleButtonText}>
-                    {signingIn ? "Connecting…" : "Connect with Google"}
-                  </Text>
-                </Pressable>
-
-                {connectError ? <Text style={[styles.connectError, { color: palette.primary }]}>{connectError}</Text> : null}
               </View>
             ) : null}
           </View>
@@ -183,9 +131,5 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
   secondaryAction: { minHeight: 36, alignItems: "center", justifyContent: "center" },
   secondaryActionText: { fontSize: 13, fontWeight: "700" },
-  googleButton: { minHeight: 50, borderRadius: 13, borderWidth: 1, borderColor: "#747775", backgroundColor: "#FFFFFF", paddingHorizontal: 16, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 10 },
-  googleLogo: { width: 20, height: 20 },
-  googleButtonText: { color: "#1F1F1F", fontSize: 14, lineHeight: 20, fontWeight: "600" },
   footerNote: { fontSize: 10, textAlign: "center", marginTop: 1 },
-  connectError: { fontSize: 11, lineHeight: 16, textAlign: "center" },
 });

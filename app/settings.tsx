@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import Constants from "expo-constants";
-import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
@@ -12,7 +12,7 @@ import { createCompleteMobileCanonicalSnapshot } from "@/sync/complete-adapters"
 import { validateCanonicalSnapshot } from "@/sync/contract";
 import { restoreCompleteMobileCanonicalSnapshot } from "@/sync/complete-import";
 import { parseBackup } from "@/services/backup/backup-format";
-import { useGoogleAuth } from "@/context/google-auth-context";
+import { useGoogleDrive } from "@/context/google-drive-context";
 import { hasInternetConnection } from "@/services/google/google-connectivity";
 import { createSettingsRepository, DEFAULT_CURRENCY_CODE, SUPPORTED_DEFAULT_CURRENCIES, type DefaultCurrencyCode } from "@/database/repositories/settings-repository";
 import type { ThemePreference } from "@/database/repositories/settings-repository";
@@ -32,9 +32,9 @@ function parseAnyBackup(text:string){let value:unknown;try{value=JSON.parse(text
 export default function SettingsScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
-  const { preference, mode, isDark: dark, setPreference, palette } = useAppTheme();
+  const { preference, mode, setPreference, palette } = useAppTheme();
   const { showToast } = useToast();
-  const { user, loading: authLoading, signingIn, signIn, signOut } = useGoogleAuth();
+  const { connected: driveConnected, loading: driveLoading, connecting, connectDrive, disconnectDrive } = useGoogleDrive();
 
   const [busy, setBusy] = useState(false);
   const [backupDestinationOpen, setBackupDestinationOpen] = useState(false);
@@ -99,7 +99,7 @@ export default function SettingsScreen() {
     setError("");
     setBusy(true);
     try {
-      if (!user) await signIn();
+      if (!driveConnected) await connectDrive();
       const snapshot = await createCompleteMobileCanonicalSnapshot(db, "mobile-" + Platform.OS);
       const json = JSON.stringify(snapshot, null, 2);
       const { uploadBackupToGoogleDrive } = await import("@/services/google/google-drive-service");
@@ -186,11 +186,11 @@ export default function SettingsScreen() {
     setError("");
     setBusy(true);
     try {
-      if (!user) await signIn();
+      if (!driveConnected) await connectDrive();
       const { downloadLatestBackupFromGoogleDrive } = await import("@/services/google/google-drive-service");
       const text = await downloadLatestBackupFromGoogleDrive();
       if (!text) {
-        setError("No BudgetNest backup was found in this Google account.");
+        setError("No BudgetNest backup was found in Google Drive.");
         return;
       }
 
@@ -228,15 +228,13 @@ export default function SettingsScreen() {
         { text: "Continue", onPress: () => router.replace("/") },
       ]);
     } catch (e) {
-      const message = e instanceof Error ? e.message : "Unable to restore the Google backup.";
+      const message = e instanceof Error ? e.message : "Unable to restore the selected backup.";
       setError(message);
       showToast(message, "error");
     } finally {
       setBusy(false);
     }
   };
-
-  const googleProfile = user ? (user.user as { photo?: string; name?: string }) : undefined;
 
   const totalRecords = overview
     ? Object.values(overview.counts).reduce((total, count) => total + count, 0)
@@ -258,53 +256,56 @@ export default function SettingsScreen() {
 
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <View style={styles.googleHeader}>
-            {user && googleProfile?.photo ? (
-              <Image source={{ uri: googleProfile.photo }} style={styles.profileAvatar} />
-            ) : (
-              <View style={[styles.googleIcon, { backgroundColor: dark ? "#243447" : "#EEF5FF" }]}>
-                <MaterialCommunityIcons name="account-circle-outline" size={25} color={palette.primary} />
-              </View>
-            )}
+            <View style={[styles.appearanceIcon, { backgroundColor: palette.primarySoft }]}>
+              <MaterialCommunityIcons name="google-drive" size={22} color={palette.primary} />
+            </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>GOOGLE ACCOUNT (OPTIONAL)</Text>
-              <Text style={[styles.cardTitle, { color: palette.text, marginTop: 4 }]}>
-                {authLoading ? "Checking account…" : user ? (googleProfile?.name || "Google account connected") : "Not connected"}
-              </Text>
-              <Text style={[styles.cardDescription, { color: palette.textMuted }]} numberOfLines={1}>
-                {user ? (user.user.email ?? user.user.id) : "Connect only when you want to use Google Drive backup."}
+              <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>GOOGLE DRIVE</Text>
+              <View style={styles.driveStatusRow}>
+                <Text style={[styles.cardTitle, { color: palette.text }]}>
+                  {driveLoading ? "Checking connection…" : driveConnected ? "Connected" : "Not connected"}
+                </Text>
+                {!driveLoading ? <MaterialCommunityIcons name={driveConnected ? "check-circle" : "cloud-outline"} size={18} color={driveConnected ? palette.income : palette.textMuted} /> : null}
+              </View>
+              <Text style={[styles.cardDescription, { color: palette.textMuted }]}>
+                {driveConnected ? "Ready for manual backup and restore. Your financial records remain stored on this device." : "Connect only when you want to back up or restore your data through Google Drive."}
               </Text>
             </View>
           </View>
           <Pressable
-            disabled={authLoading || signingIn || busy}
+            disabled={driveLoading || connecting || busy}
             onPress={() => {
               setError("");
+              if (driveConnected) {
+                Alert.alert("Disconnect Google Drive?", "BudgetNest will no longer access your Drive backups until you connect again. Existing backup files will remain in Google Drive.", [
+                  { text: "Cancel", style: "cancel" },
+                  { text: "Disconnect", style: "destructive", onPress: () => {
+                    void disconnectDrive().then(() => showToast("Google Drive disconnected.", "success")).catch(e => {
+                      const message = e instanceof Error ? e.message : "Unable to disconnect Google Drive.";
+                      setError(message); showToast(message, "error");
+                    });
+                  } },
+                ]);
+                return;
+              }
               void (async () => {
                 try {
-                  if (!(await hasInternetConnection())) throw new Error("Connect to the internet to connect with Google.");
-                  if (user) await signOut();
-                  await signIn();
+                  if (!(await hasInternetConnection())) throw new Error("Connect to the internet to connect Google Drive.");
+                  await connectDrive();
+                  showToast("Google Drive connected successfully.", "success");
                 } catch (e) {
-                  const message = e instanceof Error ? e.message : "Unable to connect with Google.";
-                  setError(message);
-                  showToast(message, "error");
+                  const message = e instanceof Error ? e.message : "Unable to connect Google Drive.";
+                  setError(message); showToast(message, "error");
                 }
               })();
             }}
-            style={[styles.googleConnectButton, { opacity: authLoading || signingIn || busy ? 0.6 : 1 }]}
+            style={[styles.driveConnectButton, { borderColor: palette.border, opacity: driveLoading || connecting || busy ? 0.6 : 1 }]}
           >
-            {user ? (
-              <MaterialCommunityIcons name="account-switch-outline" size={19} color="#1F1F1F" />
-            ) : (
-              <Image source={require("../assets/google-g-logo.png")} style={styles.googleLogo} accessibilityLabel="Google logo" />
-            )}
-            <Text style={styles.googleConnectText}>{signingIn ? "Connecting…" : user ? "Change Google account" : "Connect with Google"}</Text>
+            <MaterialCommunityIcons name={connecting ? "progress-clock" : driveConnected ? "cloud-off-outline" : "google-drive"} size={19} color={palette.text} />
+            <Text style={[styles.driveConnectText, { color: palette.text }]}>
+              {connecting ? "Connecting…" : driveConnected ? "Disconnect Google Drive" : "Connect Google Drive"}
+            </Text>
           </Pressable>
-          {user ? (
-            <Pressable disabled={busy} onPress={() => void signOut()} style={styles.profileSignOut}>
-              <Text style={[styles.secondaryText, { color: palette.textMuted }]}>Disconnect Google account</Text>
-            </Pressable>
-          ) : null}
         </View>
 
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
@@ -363,12 +364,16 @@ export default function SettingsScreen() {
               <Text style={[styles.cardDescription, { color: palette.textMuted }]}>Save a complete copy of your BudgetNest data or restore a previous backup.</Text>
             </View>
           </View>
-          <View style={styles.googleActions}>
-            <Pressable disabled={busy} onPress={() => setBackupDestinationOpen(true)} style={[styles.primaryButton, styles.halfButton, { backgroundColor: palette.primary, opacity: busy ? 0.6 : 1 }]}>
-              <Text style={[styles.primaryText, { color: palette.onPrimary }]}>{busy ? "Working…" : "Back up"}</Text>
+          <View style={styles.backupRestoreActions}>
+            <Pressable disabled={busy} onPress={() => setBackupDestinationOpen(true)} style={[styles.dataAction, { borderColor: palette.border, opacity: busy ? 0.6 : 1 }]}>
+              <View style={[styles.dataActionIcon, { backgroundColor: palette.primarySoft }]}><MaterialCommunityIcons name="cloud-upload-outline" size={20} color={palette.primary} /></View>
+              <View style={{ flex: 1, minWidth: 0 }}><Text style={[styles.dataActionTitle, { color: palette.text }]}>Back up your data</Text><Text style={[styles.dataActionDescription, { color: palette.textMuted }]}>Save a copy to phone storage or Google Drive</Text></View>
+              <MaterialCommunityIcons name="chevron-right" size={20} color={palette.textMuted} />
             </Pressable>
-            <Pressable disabled={busy} onPress={() => setRestoreSourceOpen(true)} style={[styles.secondaryButton, styles.halfButton, { borderColor: palette.border, opacity: busy ? 0.6 : 1 }]}>
-              <Text style={[styles.secondaryText, { color: palette.text }]}>Restore</Text>
+            <Pressable disabled={busy} onPress={() => setRestoreSourceOpen(true)} style={[styles.dataAction, { borderColor: palette.border, opacity: busy ? 0.6 : 1 }]}>
+              <View style={[styles.dataActionIcon, { backgroundColor: palette.primarySoft }]}><MaterialCommunityIcons name="cloud-download-outline" size={20} color={palette.primary} /></View>
+              <View style={{ flex: 1, minWidth: 0 }}><Text style={[styles.dataActionTitle, { color: palette.text }]}>Restore your data</Text><Text style={[styles.dataActionDescription, { color: palette.textMuted }]}>Choose a backup from phone storage or Google Drive</Text></View>
+              <MaterialCommunityIcons name="chevron-right" size={20} color={palette.textMuted} />
             </Pressable>
           </View>
           <Text style={[styles.note, { color: palette.textMuted }]}>Backups are manual copies, not live sync. Restore replaces this device's local data. Backup files, including Google Drive backups, are not encrypted by BudgetNest; anyone with access to a file can read their contents.</Text>
@@ -406,13 +411,13 @@ export default function SettingsScreen() {
       <BottomSheet visible={backupDestinationOpen} title="Choose backup destination" onClose={() => { if (!busy) setBackupDestinationOpen(false); }}>
         <Text style={[styles.confirmText, { color: palette.textMuted }]}>Choose where to save a complete copy of your BudgetNest data.</Text>
         <Pressable disabled={busy} onPress={() => void exportBackupToLocal()} style={[styles.choiceButton, { borderColor: palette.border }]}>
-          <MaterialCommunityIcons name="folder-outline" size={21} color={palette.primary} />
+          <View style={[styles.dataActionIcon, { backgroundColor: palette.primarySoft }]}><MaterialCommunityIcons name="folder-outline" size={20} color={palette.primary} /></View>
           <View style={{ flex: 1 }}><Text style={[styles.choiceTitle, { color: palette.text }]}>Phone Storage</Text><Text style={[styles.choiceDescription, { color: palette.textMuted }]}>Choose a folder on this device</Text></View>
           <MaterialCommunityIcons name="chevron-right" size={20} color={palette.textMuted} />
         </Pressable>
         <Pressable disabled={busy} onPress={() => { setBackupDestinationOpen(false); void exportBackupToGoogle(); }} style={[styles.choiceButton, { borderColor: palette.border }]}>
-          <MaterialCommunityIcons name="google-drive" size={21} color={palette.primary} />
-          <View style={{ flex: 1 }}><Text style={[styles.choiceTitle, { color: palette.text }]}>Google Drive</Text><Text style={[styles.choiceDescription, { color: palette.textMuted }]}>Sign in only when you choose this option</Text></View>
+          <View style={[styles.dataActionIcon, { backgroundColor: palette.primarySoft }]}><MaterialCommunityIcons name="google-drive" size={20} color={palette.primary} /></View>
+          <View style={{ flex: 1 }}><Text style={[styles.choiceTitle, { color: palette.text }]}>Google Drive</Text><Text style={[styles.choiceDescription, { color: palette.textMuted }]}>Connect Google Drive when you choose this option</Text></View>
           <MaterialCommunityIcons name="chevron-right" size={20} color={palette.textMuted} />
         </Pressable>
       </BottomSheet>
@@ -420,13 +425,13 @@ export default function SettingsScreen() {
       <BottomSheet visible={restoreSourceOpen} title="Choose backup source" onClose={() => { if (!busy) setRestoreSourceOpen(false); }}>
         <Text style={[styles.confirmText, { color: palette.textMuted }]}>Restoring replaces the current local records after the backup is validated.</Text>
         <Pressable disabled={busy} onPress={() => void selectLocalRestore()} style={[styles.choiceButton, { borderColor: palette.border }]}>
-          <MaterialCommunityIcons name="folder-open-outline" size={21} color={palette.primary} />
+          <View style={[styles.dataActionIcon, { backgroundColor: palette.primarySoft }]}><MaterialCommunityIcons name="folder-open-outline" size={20} color={palette.primary} /></View>
           <View style={{ flex: 1 }}><Text style={[styles.choiceTitle, { color: palette.text }]}>Phone Storage</Text><Text style={[styles.choiceDescription, { color: palette.textMuted }]}>Select a BudgetNest JSON backup file</Text></View>
           <MaterialCommunityIcons name="chevron-right" size={20} color={palette.textMuted} />
         </Pressable>
         <Pressable disabled={busy} onPress={() => { setRestoreSourceOpen(false); void selectGoogleRestore(); }} style={[styles.choiceButton, { borderColor: palette.border }]}>
           <MaterialCommunityIcons name="google-drive" size={21} color={palette.primary} />
-          <View style={{ flex: 1 }}><Text style={[styles.choiceTitle, { color: palette.text }]}>Google Drive</Text><Text style={[styles.choiceDescription, { color: palette.textMuted }]}>Use the connected or selected Google account</Text></View>
+          <View style={{ flex: 1 }}><Text style={[styles.choiceTitle, { color: palette.text }]}>Google Drive</Text><Text style={[styles.choiceDescription, { color: palette.textMuted }]}>Connect Google Drive when you choose this option</Text></View>
           <MaterialCommunityIcons name="chevron-right" size={20} color={palette.textMuted} />
         </Pressable>
       </BottomSheet>
@@ -459,26 +464,26 @@ const styles = StyleSheet.create({
   dataSummary: { fontSize: 13, fontWeight: "800", marginTop: 8 },
   cardDescription: { fontSize: 13, lineHeight: 20, marginTop: 7 },
   googleHeader: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  profileAvatar: { width: 48, height: 48, borderRadius: 24 },
-  profileSignOut: { alignSelf: "flex-start", paddingVertical: 8, paddingHorizontal: 2 },
-  choiceButton: { minHeight: 66, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.md },
+  choiceButton: { minHeight: 72, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.md },
   choiceTitle: { fontSize: 13, fontWeight: "800" },
-  choiceDescription: { fontSize: 10, lineHeight: 15, marginTop: 3 },
+  choiceDescription: { fontSize: 11, lineHeight: 16, marginTop: 3 },
   appearanceHeader: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   appearanceIcon: { width: 44, height: 44, borderRadius: radius.card, alignItems: "center", justifyContent: "center" },
   appearanceOptions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg },
   appearanceOption: { flex: 1, minHeight: 68, borderWidth: 1, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
-  googleIcon: { width: 44, height: 44, borderRadius: radius.card, alignItems: "center", justifyContent: "center" },
-  googleActions: { flexDirection: "row", gap: spacing.sm, marginTop: 10 },
-  halfButton: { flex: 1 },
+  driveStatusRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: 4 },
+  driveConnectButton: { minHeight: 48, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg },
+  driveConnectText: { fontSize: 13, fontWeight: "800" },
+  backupRestoreActions: { gap: spacing.sm, marginTop: spacing.lg },
+  dataAction: { minHeight: 68, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.md },
+  dataActionIcon: { width: 40, height: 40, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
+  dataActionTitle: { fontSize: 13, fontWeight: "800" },
+  dataActionDescription: { fontSize: 11, lineHeight: 16, marginTop: 3 },
   note: { fontSize: 11, lineHeight: 17, marginTop: spacing.md },
   primaryButton: { padding: 15, borderRadius: radius.md, alignItems: "center", marginTop: spacing.lg },
   primaryText: { color: "#fff", fontWeight: "700" },
   secondaryButton: { padding: 15, borderRadius: radius.md, borderWidth: 1, alignItems: "center", marginTop: 10 },
   secondaryText: { fontWeight: "700" },
-  googleConnectButton: { minHeight: 50, paddingHorizontal: 16, borderRadius: radius.md, borderWidth: 1, borderColor: "#747775", backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", flexDirection: "row", gap: spacing.md, marginTop: spacing.lg },
-  googleLogo: { width: 20, height: 20 },
-  googleConnectText: { color: "#1F1F1F", fontSize: 14, lineHeight: 20, fontWeight: "600" },
   expandRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(15, 23, 42, 0.08)", marginTop: 6 },
   expandTitle: { fontSize: 12, fontWeight: "800" },
   expandHint: { fontSize: 10, lineHeight: 15, marginTop: 3 },
