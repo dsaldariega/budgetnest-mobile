@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from "react-native";
-import { BudgetNestIcon } from "../../../assets/svg/BudgetNestIcon";
+import { Image, StyleSheet, Text, View } from "react-native";
+
+const brandMark = require("../../../assets/budgetnest-icon-foreground.png");
 
 type BudgetNestBrandProps = {
   color?: string;
@@ -17,14 +18,13 @@ export function BudgetNestBrand({
 
   return (
     <View style={[styles.container, { gap: size * 0.2 }]}>
-      <View
+      <Image
         accessible
-        accessibilityRole="image"
         accessibilityLabel="BudgetNest logo"
-        style={styles.logo}
-      >
-        <BudgetNestIcon size={size} variant="duotone" color="#355C4A" />
-      </View>
+        source={brandMark}
+        resizeMode="contain"
+        style={{ width: size, height: size }}
+      />
       <View style={styles.wordmarkContainer}>
         <Text
           numberOfLines={1}
@@ -55,11 +55,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
-  },
-  logo: {
-    flexShrink: 0,
-    alignItems: "center",
-    justifyContent: "center",
   },
   wordmarkContainer: {
     minWidth: 0,
