@@ -25,7 +25,7 @@ function mapRule(r: RuleRow): RecurringRule {
     endDate:r.end_date,isActive:r.is_active===1,generatedCount:r.generated_count };
 }
 export function createRecurringRepository(db: SQLiteDatabase) {
-  const selectSql = `SELECT r.*, a.name AS account_name, a.currency_code, c.name AS category_name,
+  const selectSql = `SELECT r.*, r.frequency_unit AS frequency, a.name AS account_name, a.currency_code, c.name AS category_name,
     (SELECT COUNT(*) FROM transactions t WHERE t.recurring_rule_id=r.id AND t.deleted_at IS NULL) AS generated_count
     FROM recurring_rules r JOIN accounts a ON a.id=r.account_id JOIN categories c ON c.id=r.category_id`;
   return {
@@ -51,11 +51,11 @@ export function createRecurringRepository(db: SQLiteDatabase) {
         const next=existing.generated_count>0?existing.next_occurrence_date:input.startDate;
         if(compareDates(next,input.startDate)<0) throw new Error("Start date cannot be after the next scheduled date ("+next+").");
         if(input.endDate&&compareDates(next,input.endDate)>0) throw new Error("The next scheduled date is after the selected end date.");
-        await db.runAsync("UPDATE recurring_rules SET name=?,type=?,amount_minor=?,account_id=?,category_id=?,frequency=?,interval_count=?,start_date=?,next_occurrence_date=?,end_date=?,updated_at=? WHERE id=?",
-          name,input.type,input.amountMinor,input.accountId,input.categoryId,input.frequency,input.intervalCount,input.startDate,next,input.endDate??null,now,input.id);
+        await db.runAsync("UPDATE recurring_rules SET name=?,type=?,amount_minor=?,account_id=?,category_id=?,frequency=?,frequency_unit=?,interval_count=?,start_date=?,next_occurrence_date=?,end_date=?,updated_at=? WHERE id=?",
+          name,input.type,input.amountMinor,input.accountId,input.categoryId,input.frequency === "daily" ? "weekly" : input.frequency,input.frequency,input.intervalCount,input.startDate,next,input.endDate??null,now,input.id);
       } else {
-        await db.runAsync("INSERT INTO recurring_rules (id,name,type,amount_minor,account_id,category_id,frequency,interval_count,start_date,next_occurrence_date,end_date,is_active,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,1,?,?)",
-          input.id,name,input.type,input.amountMinor,input.accountId,input.categoryId,input.frequency,input.intervalCount,input.startDate,input.startDate,input.endDate??null,now,now);
+        await db.runAsync("INSERT INTO recurring_rules (id,name,type,amount_minor,account_id,category_id,frequency,frequency_unit,interval_count,start_date,next_occurrence_date,end_date,is_active,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)",
+          input.id,name,input.type,input.amountMinor,input.accountId,input.categoryId,input.frequency === "daily" ? "weekly" : input.frequency,input.frequency,input.intervalCount,input.startDate,input.startDate,input.endDate??null,now,now);
       }
     },
     async setActive(id:string,active:boolean):Promise<void> {
@@ -71,7 +71,7 @@ export function createRecurringRepository(db: SQLiteDatabase) {
       let generatedCount=0,skippedCount=0;
       await db.withTransactionAsync(async()=>{
         const rules=await db.getAllAsync<{id:string;name:string;type:"income"|"expense";amount_minor:number;account_id:string;category_id:string;frequency:RecurringFrequency;interval_count:number;start_date:string;next_occurrence_date:string;end_date:string|null}>(
-          "SELECT id,name,type,amount_minor,account_id,category_id,frequency,interval_count,start_date,next_occurrence_date,end_date FROM recurring_rules WHERE is_active=1 ORDER BY next_occurrence_date ASC");
+          "SELECT id,name,type,amount_minor,account_id,category_id,frequency_unit AS frequency,interval_count,start_date,next_occurrence_date,end_date FROM recurring_rules WHERE is_active=1 ORDER BY next_occurrence_date ASC");
         const now=new Date().toISOString();
         for(const rule of rules) {
           const dates=getDueRecurringDates({nextOccurrenceDate:rule.next_occurrence_date,frequency:rule.frequency,intervalCount:rule.interval_count,throughDate,endDate:rule.end_date,anchorDate:rule.start_date,maxOccurrences:500});

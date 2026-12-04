@@ -1,9 +1,10 @@
 import { addDays, addMonthsClamped, compareDates } from "./dates";
-export type RecurringFrequency = "weekly" | "monthly" | "yearly";
+export type RecurringFrequency = "daily" | "weekly" | "monthly" | "yearly";
 
 function advanceRecurringPeriods(dateOnly: string, frequency: RecurringFrequency, periods: number): string {
   if (!Number.isInteger(periods) || periods < 0) throw new Error("Recurring periods must be a non-negative integer.");
   switch (frequency) {
+    case "daily": return addDays(dateOnly, periods);
     case "weekly": return addDays(dateOnly, periods * 7);
     case "monthly": return addMonthsClamped(dateOnly, periods);
     case "yearly": return addMonthsClamped(dateOnly, periods * 12);

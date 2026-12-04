@@ -1,5 +1,5 @@
 import type { SQLiteDatabase } from "expo-sqlite";
-import { calculateLoanSummary, type LoanInterestType } from "@/domain/loans";
+import { calculateLoanSummary, calculateLoanPaymentState, calculateLoanPaymentPreview, type LoanInterestType } from "@/domain/loans";
 import { assertPositiveMinorUnits } from "@/domain/money";
 import { compareDates } from "@/domain/dates";
 
@@ -32,7 +32,8 @@ export type CreateLoanInput = {
 };
 
 export type CreateLoanPaymentInput = {
-  id: string; loanId: string; principalPaidMinor: number; interestPaidMinor: number;
+  id: string; loanId: string; principalPaidMinor?: number; interestPaidMinor?: number;
+  amountMinor?: number; allocationMethod?: "automatic" | "manual";
   paymentDate: string; notes?: string | null;
 };
 
@@ -61,24 +62,33 @@ export function createLoanRepository(db: SQLiteDatabase) {
     };
     const summary = calculateLoanSummary(terms, loan.start_date);
     const payments = await db.getAllAsync<{
-      amount_minor: number; principal_paid_minor: number; interest_paid_minor: number;
+      principal_paid_minor: number; interest_paid_minor: number;
       payment_date: string; created_at: string;
     }>(
-      "SELECT amount_minor, principal_paid_minor, interest_paid_minor, payment_date, created_at " +
+      "SELECT principal_paid_minor, interest_paid_minor, payment_date, created_at " +
       "FROM loan_payments WHERE loan_id = ? ORDER BY payment_date ASC, created_at ASC",
       loanId,
     );
-    let remainingPrincipalMinor = loan.principal_minor;
-    let remainingInterestMinor = summary.totalInterestMinor;
-    let previousPaymentDate = loan.start_date;
-    let paidMinor = 0;
-    for (const payment of payments) {
-      remainingPrincipalMinor = Math.max(0, remainingPrincipalMinor - payment.principal_paid_minor);
-      remainingInterestMinor = Math.max(0, remainingInterestMinor - payment.interest_paid_minor);
-      previousPaymentDate = payment.payment_date;
-      paidMinor += payment.amount_minor;
-    }
-    return { summary, paidMinor, remainingPrincipalMinor, remainingInterestMinor, previousPaymentDate };
+    const state = calculateLoanPaymentState(
+      { ...terms, startDate: loan.start_date },
+      payments.map(payment => ({
+        principalPaidMinor: payment.principal_paid_minor,
+        interestPaidMinor: payment.interest_paid_minor,
+        paymentDate: payment.payment_date,
+        createdAt: payment.created_at,
+      })),
+    );
+    const paidMinor = payments.reduce((sum, payment) => sum + payment.principal_paid_minor + payment.interest_paid_minor, 0);
+    const remainingInterestMinor = loan.interest_type === "flat_rate"
+      ? Math.max(0, summary.totalInterestMinor - state.totalInterestPaidMinor)
+      : state.accruedInterestMinor;
+    return {
+      summary, paidMinor,
+      remainingPrincipalMinor: state.outstandingPrincipalMinor,
+      remainingInterestMinor,
+      previousPaymentDate: state.lastPaymentDate,
+      paymentState: state,
+    };
   }
 
   async function list(): Promise<LoanListItem[]> {
@@ -127,8 +137,7 @@ export function createLoanRepository(db: SQLiteDatabase) {
     async create(input: CreateLoanInput): Promise<void> {
       assertPositiveMinorUnits(input.principalMinor);
       if (!input.name.trim()) throw new Error("Enter a loan name.");
-      if (input.interestType !== "flat_rate") throw new Error("Only Flat Rate Interest is supported.");
-      if (!Number.isSafeInteger(input.monthlyInterestRateBps) || input.monthlyInterestRateBps < 0) throw new Error("Enter a valid interest rate.");
+      if (!Number.isSafeInteger(input.monthlyInterestRateBps) || input.monthlyInterestRateBps < 0 || input.monthlyInterestRateBps > 10_000) throw new Error("Enter a monthly interest rate between 0 and 100%.");
       if (!Number.isInteger(input.termMonths) || input.termMonths <= 0) throw new Error("Term must be a positive number of months.");
       compareDates(input.startDate, input.dueDate);
       const category = input.category ?? "personal_cash";
@@ -157,7 +166,7 @@ export function createLoanRepository(db: SQLiteDatabase) {
     async update(input: CreateLoanInput): Promise<void> {
       assertPositiveMinorUnits(input.principalMinor);
       if (!input.name.trim()) throw new Error("Enter a loan name.");
-      if (!Number.isSafeInteger(input.monthlyInterestRateBps) || input.monthlyInterestRateBps < 0) throw new Error("Enter a valid interest rate.");
+      if (!Number.isSafeInteger(input.monthlyInterestRateBps) || input.monthlyInterestRateBps < 0 || input.monthlyInterestRateBps > 10_000) throw new Error("Enter a monthly interest rate between 0 and 100%.");
       if (!Number.isInteger(input.termMonths) || input.termMonths <= 0) throw new Error("Term must be a positive number of months.");
       if (compareDates(input.startDate, input.dueDate) >= 0) throw new Error("End date must be after the start date.");
       const account = await db.getFirstAsync<{ is_archived: number }>("SELECT is_archived FROM accounts WHERE id = ?", input.accountId);
@@ -219,10 +228,13 @@ export function createLoanRepository(db: SQLiteDatabase) {
     },
 
     async recordPayment(input: CreateLoanPaymentInput): Promise<void> {
-      if (!Number.isSafeInteger(input.principalPaidMinor) || input.principalPaidMinor < 0) throw new Error("Principal must be zero or a positive amount.");
-      if (!Number.isSafeInteger(input.interestPaidMinor) || input.interestPaidMinor < 0) throw new Error("Interest must be zero or a positive amount.");
-      const amountMinor = input.principalPaidMinor + input.interestPaidMinor;
-      assertPositiveMinorUnits(amountMinor);
+      const manualPrincipalMinor = input.principalPaidMinor ?? 0;
+      const manualInterestMinor = input.interestPaidMinor ?? 0;
+      const allocationMethod = input.allocationMethod ?? (input.amountMinor !== undefined ? "automatic" : "manual");
+      if (allocationMethod === "manual" && (!Number.isSafeInteger(manualPrincipalMinor) || manualPrincipalMinor < 0)) throw new Error("Principal must be zero or a positive amount.");
+      if (allocationMethod === "manual" && (!Number.isSafeInteger(manualInterestMinor) || manualInterestMinor < 0)) throw new Error("Interest must be zero or a positive amount.");
+      const requestedAmountMinor = input.amountMinor ?? manualPrincipalMinor + manualInterestMinor;
+      assertPositiveMinorUnits(requestedAmountMinor);
       compareDates(input.paymentDate, input.paymentDate);
 
       await db.withTransactionAsync(async () => {
@@ -238,17 +250,39 @@ export function createLoanRepository(db: SQLiteDatabase) {
           throw new Error("Payment date cannot be earlier than the previous payment.");
         }
 
-        if (input.principalPaidMinor > state.remainingPrincipalMinor) throw new Error("Principal payment exceeds the remaining loan principal.");
-        if (input.interestPaidMinor > state.remainingInterestMinor) throw new Error("Interest payment exceeds the remaining scheduled interest.");
-        const remainingPrincipalMinor = state.remainingPrincipalMinor - input.principalPaidMinor;
-        const remainingInterestMinor = state.remainingInterestMinor - input.interestPaidMinor;
+        const allocation = allocationMethod === "automatic"
+          ? calculateLoanPaymentPreview(
+              {
+                principalMinor: loan.principal_minor,
+                monthlyRateBps: loan.monthly_interest_rate_bps,
+                termMonths: loan.term_months,
+                interestType: loan.interest_type,
+                startDate: loan.start_date,
+              },
+              state.paymentState,
+              { amountMinor: requestedAmountMinor, paymentDate: input.paymentDate },
+            )
+          : null;
+        const principalPaidMinor = allocation?.principalPaidMinor ?? manualPrincipalMinor;
+        const interestPaidMinor = allocation?.interestPaidMinor ?? manualInterestMinor;
+        const amountMinor = principalPaidMinor + interestPaidMinor;
+        if (allocation && requestedAmountMinor > allocation.maxPayableMinor) throw new Error("Payment exceeds the remaining loan obligation.");
+        if (principalPaidMinor > state.remainingPrincipalMinor) throw new Error("Principal payment exceeds the remaining loan principal.");
+        const availableInterestMinor = allocation && loan.interest_type === "reducing_balance"
+          ? allocation.accruedInterestDueMinor
+          : state.remainingInterestMinor;
+        if (interestPaidMinor > availableInterestMinor) throw new Error("Interest payment exceeds the remaining scheduled interest.");
+        const remainingPrincipalMinor = state.remainingPrincipalMinor - principalPaidMinor;
+        const remainingInterestMinor = loan.interest_type === "reducing_balance" && allocation
+          ? Math.max(0, availableInterestMinor - interestPaidMinor)
+          : state.remainingInterestMinor - interestPaidMinor;
         const nextStatus = remainingPrincipalMinor === 0 && remainingInterestMinor === 0 ? "paid" : loan.status;
         const now = new Date().toISOString();
 
         await db.runAsync(
-          "INSERT INTO loan_payments (id, loan_id, amount_minor, interest_paid_minor, principal_paid_minor, payment_date, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-          input.id, input.loanId, amountMinor, input.interestPaidMinor,
-          input.principalPaidMinor, input.paymentDate, input.notes?.trim() || null, now,
+          "INSERT INTO loan_payments (id, loan_id, amount_minor, interest_paid_minor, principal_paid_minor, payment_date, notes, created_at, allocation_method) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          input.id, input.loanId, amountMinor, interestPaidMinor,
+          principalPaidMinor, input.paymentDate, input.notes?.trim() || null, now, allocationMethod,
         );
         await db.runAsync(
           "INSERT INTO transactions (id, account_id, category_id, transfer_group_id, transfer_direction, type, amount_minor, description, notes, occurred_at, created_at, updated_at) " +

@@ -71,7 +71,7 @@ export default function WelcomeScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
       <View style={styles.topBar}>
-        <BudgetNestBrand color={palette.text} size={30} />
+        <BudgetNestBrand color={palette.text} subtitleColor={palette.textMuted} size={30} />
         <Pressable onPress={explore} hitSlop={12} accessibilityRole="button">
           <Text style={[styles.skipTop, { color: palette.textMuted }]}>Skip</Text>
         </Pressable>

@@ -19,7 +19,7 @@ export function assertCanonicalTransferPairs(rows:CanonicalRecord[]):void{const 
 function budget(r:Record<string,unknown>,currency:string):CanonicalRecord{return{...base(r),name:String(r.name??""),accountId:String(r.account_id),categoryId:String(r.category_id),period:String(r.period),startDate:String(r.start_date),endDate:r.end_date===null?null:String(r.end_date),amountMinor:Number(r.amount_minor),rolloverEnabled:Number(r.rollover_enabled)===1,currencyCode:currency};}
 function goal(r:Record<string,unknown>,currency:string,contributionTotal:number):CanonicalRecord{
  const legacy=Number(r.legacy_current_amount_minor??0);
- return{...base(r),name:String(r.name),targetAmountMinor:Number(r.target_amount_minor),currentAmountMinor:legacy+contributionTotal,targetDate:r.target_date===null?null:String(r.target_date),status:Number(r.is_archived)===1?"archived":"active",accountId:String(r.account_id),currencyCode:currency,icon:r.icon??null,color:r.color??null};
+ return{...base(r),name:String(r.name),targetAmountMinor:Number(r.target_amount_minor),currentAmountMinor:legacy+contributionTotal,targetDate:r.target_date===null?null:String(r.target_date),status:String(r.status??(Number(r.is_archived)===1?"archived":"active")),accountId:String(r.account_id),currencyCode:currency,icon:r.icon??null,color:r.color??null};
 }
 function contribution(r:Record<string,unknown>):CanonicalRecord{return{...base(r),goalId:String(r.goal_id),amountMinor:Number(r.amount_minor),contributedAt:String(r.contributed_at),note:r.note===null?null:String(r.note??"")};}
 /** Read-only snapshot adapter. Related collections are exported together to keep references resolvable. */

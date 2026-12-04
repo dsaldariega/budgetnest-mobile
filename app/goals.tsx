@@ -26,28 +26,33 @@ export default function GoalsScreen() {
   const { showToast } = useToast();
   const [items, setItems] = useState<SavingsGoalListItem[]>([]); const [accounts, setAccounts] = useState<AccountWithBalance[]>([]);
   const [open, setOpen] = useState(false); const [editingGoal, setEditingGoal] = useState<SavingsGoalListItem | null>(null); const [contributeGoal, setContributeGoal] = useState<SavingsGoalListItem | null>(null);
-  const [name, setName] = useState(""); const [target, setTarget] = useState(""); const [targetDate, setTargetDate] = useState(""); const [accountId, setAccountId] = useState("");
+  const [name, setName] = useState(""); const [target, setTarget] = useState(""); const [initialSaved, setInitialSaved] = useState("0"); const [status, setStatus] = useState<"active" | "paused" | "completed">("active"); const [targetDate, setTargetDate] = useState(""); const [accountId, setAccountId] = useState("");
   const [contribution, setContribution] = useState(""); const [contributionNote, setContributionNote] = useState(""); const [saving, setSaving] = useState(false); const [error, setError] = useState("");
   const load = useCallback(async () => {
     try { const [goals, acc] = await Promise.all([createGoalRepository(db).list(), createAccountRepository(db).list()]); const safeGoals = Array.isArray(goals) ? goals : []; const safeAccounts = Array.isArray(acc) ? acc : []; setItems(safeGoals); setAccounts(safeAccounts); setAccountId(v => safeAccounts.some(a => a.id === v) ? v : safeAccounts[0]?.id ?? ""); }
     catch (e) { setError(e instanceof Error ? e.message : "Unable to load goals."); }
   }, [db]);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
-  const reset = () => { setName(""); setTarget(""); setTargetDate(""); setError(""); setEditingGoal(null); };
-  const openEdit = (item: SavingsGoalListItem) => { setError(""); setEditingGoal(item); setName(item.name); setTarget((item.targetAmountMinor / 100).toFixed(2)); setTargetDate(item.targetDate ?? ""); setAccountId(item.accountId); setOpen(true); };
+  const reset = () => { setName(""); setTarget(""); setInitialSaved("0"); setStatus("active"); setTargetDate(""); setError(""); setEditingGoal(null); };
+  const openEdit = (item: SavingsGoalListItem) => { setError(""); setEditingGoal(item); setName(item.name); setTarget((item.targetAmountMinor / 100).toFixed(2)); setInitialSaved((item.initialSavedAmountMinor / 100).toFixed(2)); setStatus(item.status === "paused" || item.status === "completed" ? item.status : "active"); setTargetDate(item.targetDate ?? ""); setAccountId(item.accountId); setOpen(true); };
   const save = async () => {
     setError("");
     if (!/^\d+(\.\d{1,2})?$/.test(target.trim()) || Number(target) <= 0) { setError("Enter a positive target amount."); return; }
+    if (!/^\d+(\.\d{1,2})?$/.test(initialSaved.trim()) || Number(initialSaved) < 0 || Number(initialSaved) > Number(target)) { setError("Already saved must be between zero and the target amount."); return; }
     try {
       if (!name.trim()) throw new Error("Enter a goal name.");
       if (!accountId) throw new Error("Choose an account.");
       if (targetDate) compareDates(targetDate, targetDate);
       setSaving(true);
       const repository = createGoalRepository(db);
+      const initialSavedAmountMinor = toMinorUnits(Number(initialSaved));
+      const targetAmountMinor = toMinorUnits(Number(target));
+      const contributionsMinor = editingGoal ? editingGoal.currentAmountMinor - editingGoal.initialSavedAmountMinor : 0;
+      const nextStatus = initialSavedAmountMinor + contributionsMinor >= targetAmountMinor ? "completed" : status;
       if (editingGoal) {
-        await repository.update(editingGoal.id, { name, targetAmountMinor: toMinorUnits(Number(target)), targetDate: targetDate || null, accountId });
+        await repository.update(editingGoal.id, { name, targetAmountMinor, initialSavedAmountMinor, status: nextStatus, targetDate: targetDate || null, accountId });
       } else {
-        await repository.create({ id: makeId("goal"), name, targetAmountMinor: toMinorUnits(Number(target)), targetDate: targetDate || null, accountId });
+        await repository.create({ id: makeId("goal"), name, targetAmountMinor, initialSavedAmountMinor, status: nextStatus, targetDate: targetDate || null, accountId });
       }
       setOpen(false); reset(); await load();
       showToast(editingGoal ? "Goal updated successfully." : "Goal added successfully.", "success");
@@ -83,6 +88,10 @@ export default function GoalsScreen() {
       showToast(message, "error");
     }
   };
+  const updateStatus = async (item: SavingsGoalListItem, next: "active" | "paused" | "completed") => {
+    try { await createGoalRepository(db).setStatus(item.id, next); await load(); showToast(next === "active" ? "Goal resumed." : next === "paused" ? "Goal paused." : "Goal marked completed.", "success"); }
+    catch (e) { const message = e instanceof Error ? e.message : "Please try again."; Alert.alert("Unable to update goal", message); showToast(message, "error"); }
+  };
   const archive = (item: SavingsGoalListItem) => Alert.alert("Archive goal?", "“" + item.name + "” will be hidden from active goals. Its contribution history will be kept.", [
     { text: "Cancel", style: "cancel" }, { text: "Archive", style: "destructive", onPress: async () => { try { await createGoalRepository(db).archive(item.id); await load(); showToast("Goal archived successfully.", "success"); } catch (e) { const message = e instanceof Error ? e.message : "Please try again."; Alert.alert("Unable to archive", message); showToast(message, "error"); } } },
   ]);
@@ -96,10 +105,12 @@ export default function GoalsScreen() {
           <View style={s.cardHeader}>
             <View style={s.cardIdentity}>
               <Text style={[s.cardTitle, { color: p.text }]} numberOfLines={1}>{item.name}</Text>
-              <Text style={[s.cardMeta, { color: p.textMuted }]} numberOfLines={1}>{item.accountName} · {item.currencyCode}{item.targetDate ? " · target " + item.targetDate : ""}</Text>
+              <Text style={[s.cardMeta, { color: p.textMuted }]} numberOfLines={1}>{item.accountName} · {item.currencyCode} · {item.status}{item.targetDate ? " · target " + item.targetDate : ""}</Text>
             </View>
             <CardOverflowMenu label={item.name} actions={[
               { label: "Edit goal", icon: "pencil-outline", onPress: () => openEdit(item) },
+              ...(item.status !== "active" ? [{ label: "Resume goal", icon: "play-circle-outline", onPress: () => void updateStatus(item, "active") } as const] : [{ label: "Pause goal", icon: "pause-circle-outline", onPress: () => void updateStatus(item, "paused") } as const]),
+              ...(item.status !== "completed" ? [{ label: "Mark completed", icon: "check-circle-outline", onPress: () => void updateStatus(item, "completed") } as const] : []),
               { label: "Archive goal", icon: "archive-outline", onPress: () => archive(item) },
               { label: "Delete goal", icon: "trash-can-outline", destructive: true, onPress: () => void remove(item) },
             ]} />
@@ -115,7 +126,7 @@ export default function GoalsScreen() {
             </View>
             <View style={s.progressFooter}>
               <Text style={[s.remaining, { color: p.textMuted }]}>{fmt(item.remainingMinor, item.currencyCode)} remaining</Text>
-              <Pressable
+              {item.status === "active" ? <Pressable
                 onPress={() => { setError(""); setContributeGoal(item); }}
                 accessibilityRole="button"
                 accessibilityLabel={`Add contribution to ${item.name}`}
@@ -124,7 +135,7 @@ export default function GoalsScreen() {
               >
                 <MaterialCommunityIcons name="plus" size={16} color={p.primary} />
                 <Text style={[s.contribute, { color: p.primary }]}>Add contribution</Text>
-              </Pressable>
+              </Pressable> : null}
             </View>
           </View>
 
@@ -136,6 +147,8 @@ export default function GoalsScreen() {
       <View style={s.header}><Text style={[s.modalTitle, { color: p.text }]}>{editingGoal ? "Edit savings goal" : "Add savings goal"}</Text><Pressable onPress={() => setOpen(false)}><MaterialCommunityIcons name="close" size={23} color={p.textMuted} /></Pressable></View>
       <Text style={[s.label, { color: p.text }]}>Goal name</Text><TextInput value={name} onChangeText={setName} placeholder="e.g. Emergency fund" placeholderTextColor={p.textMuted} style={[s.input, { color: p.text, backgroundColor: p.surface, borderColor: p.border }]} />
       <Text style={[s.label, { color: p.text }]}>Target amount</Text><TextInput value={target} onChangeText={setTarget} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={p.textMuted} style={[s.input, s.amount, { color: p.text, backgroundColor: p.surface, borderColor: p.border }]} />
+      <Text style={[s.label, { color: p.text }]}>Already saved</Text><TextInput value={initialSaved} onChangeText={setInitialSaved} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={p.textMuted} style={[s.input, { color: p.text, backgroundColor: p.surface, borderColor: p.border }]} />
+      <SelectField label="Goal status" required value={status} options={[{ value: "active", label: "Active" }, { value: "paused", label: "Paused" }, { value: "completed", label: "Completed" }]} onChange={value => setStatus(value as "active" | "paused" | "completed")} />
       <SelectField label="Account" required value={accountId} options={(accounts ?? []).filter(a=>!a.isArchived).map(a=>({value:a.id,label:a.name,description:a.currencyCode}))} onChange={setAccountId} placeholder="Select account" />
       <DateField label="Target date (optional)" value={targetDate} onChange={setTargetDate} placeholder="No target date" />
       {error ? <Text style={[s.error, { color: p.expense }]}>{error}</Text> : null}<Pressable disabled={saving} onPress={save} style={[s.primary, { backgroundColor: p.primary, opacity: saving ? 0.6 : 1 }]}><Text style={[s.primaryText, { color: p.onPrimary }]}>{saving ? "Saving…" : editingGoal ? "Save changes" : "Save goal"}</Text></Pressable>

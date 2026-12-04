@@ -59,7 +59,7 @@ export default function MoreScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.intro}>
-          <BudgetNestBrand color={palette.text} size={38} />
+          <BudgetNestBrand color={palette.text} subtitleColor={palette.textMuted} size={38} />
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: palette.text }]}>More</Text>
 
         </View>

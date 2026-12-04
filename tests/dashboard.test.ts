@@ -19,15 +19,19 @@ test("home combines total balance and selected-month cash flow in one hero", () 
 test("home has one prominent Log Expense action that opens expense mode directly", () => {
   assert.match(dashboard, /Log Expense/);
   assert.match(dashboard, /transactions\?quick=expense/);
-  assert.doesNotMatch(dashboard, /Quick Access|Savings Goals|Upcoming Bills|Loan Obligations/);
+  assert.doesNotMatch(dashboard, /Quick Access|Upcoming Bills|Loan Obligations/);
   assert.doesNotMatch(dashboard, /label="Income"|label="Transfer"/);
   assert.match(transactions, /if \(quick === "income" \|\| quick === "expense" \|\| quick === "transfer"\)/);
   assert.match(transactions, /void openNew\(quick\)/);
 });
 
-test("home only previews budgets and recent activity with See all navigation", () => {
+test("home previews budgets, savings goals, upcoming subscriptions, and recent activity", () => {
   assert.match(dashboard, /SectionHeader title="Budgets" actionLabel="See all"/);
+  assert.match(dashboard, /SectionHeader title="Savings Goals" actionLabel="See all"/);
+  assert.match(dashboard, /SectionHeader title="Upcoming Subscriptions" actionLabel="See all"/);
   assert.match(dashboard, /SectionHeader title="Recent Activity" actionLabel="See all"/);
+  assert.match(dashboard, /createGoalRepository\(db\)\.list\(\)/);
+  assert.match(dashboard, /createSubscriptionRepository\(db\)\.list\(\)/);
   assert.doesNotMatch(dashboard, /SectionHeader title="Cash flow"/);
 });
 
@@ -56,4 +60,11 @@ test("loan categories define whether loan creation generates a cash inflow", () 
   assert.match(loanRepository, /housing_mortgage.*createsCashInflow: false/);
   assert.match(loanRepository, /other.*createsCashInflow: true/);
   assert.match(loanRepository, /if \(LOAN_CATEGORIES\.find\(item => item\.value === category\)\?\.createsCashInflow\)/);
+});
+
+
+test("dashboard uses the shared BudgetNest brand component", () => {
+  assert.match(dashboard, /BudgetNestBrand color=\{p\.text\}/);
+  assert.match(dashboard, /Savings Goals/);
+  assert.match(dashboard, /Upcoming Subscriptions/);
 });

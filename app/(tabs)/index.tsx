@@ -10,11 +10,14 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { createAccountRepository, type AccountWithBalance } from "@/database/repositories/account-repository";
 import { createBudgetRepository, type BudgetListItem } from "@/database/repositories/budget-repository";
 import { createHistoryRepository, type HistoryItem } from "@/database/repositories/history-repository";
+import { createGoalRepository, type SavingsGoalListItem } from "@/database/repositories/goal-repository";
+import { createSubscriptionRepository, type SubscriptionListItem } from "@/database/repositories/subscription-repository";
 import { EmptyState } from "@/components/EmptyState";
 import { SectionHeader } from "@/components/ui/section-header";
+import { BudgetNestBrand } from "@/components/ui/budgetnest-brand";
 
 type CurrencySummary = { currencyCode: string; balanceMinor: number; incomeMinor: number; expenseMinor: number };
-type DashboardData = { accounts: AccountWithBalance[]; currencies: CurrencySummary[]; budgets: BudgetListItem[]; activity: HistoryItem[] };
+type DashboardData = { accounts: AccountWithBalance[]; currencies: CurrencySummary[]; budgets: BudgetListItem[]; goals: SavingsGoalListItem[]; subscriptions: SubscriptionListItem[]; activity: HistoryItem[] };
 
 const today = todayLocalDate;
 const currentMonth = () => today().slice(0, 7);
@@ -42,7 +45,7 @@ export default function DashboardScreen() {
   const router = useRouter();
   const { isDark: dark, palette: p } = useAppTheme();
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
-  const [data, setData] = useState<DashboardData>({ accounts: [], currencies: [], budgets: [], activity: [] });
+  const [data, setData] = useState<DashboardData>({ accounts: [], currencies: [], budgets: [], goals: [], subscriptions: [], activity: [] });
   const [loading, setLoading] = useState(true);
   const [initialLoading, setInitialLoading] = useState(true);
   const [error, setError] = useState("");
@@ -52,9 +55,11 @@ export default function DashboardScreen() {
     try {
       const date = today();
       const bounds = monthBounds(selectedMonth);
-      const [accounts, budgets, activity, monthlyRows] = await Promise.all([
+      const [accounts, budgets, goals, subscriptions, activity, monthlyRows] = await Promise.all([
         createAccountRepository(db).list(),
         createBudgetRepository(db).list(date),
+        createGoalRepository(db).list(),
+        createSubscriptionRepository(db).list(),
         createHistoryRepository(db).list({ limit: 200, fromDate: bounds.start, toDate: bounds.end }),
         db.getAllAsync<{ currency_code: string; income_minor: number; expense_minor: number }>(
           "SELECT a.currency_code, " +
@@ -87,6 +92,8 @@ export default function DashboardScreen() {
         accounts: safeAccounts,
         currencies,
         budgets: safeBudgets,
+        goals: (Array.isArray(goals) ? goals : []).filter(item => item.status === "active").slice(0, 3),
+        subscriptions: (Array.isArray(subscriptions) ? subscriptions : []).filter(item => item.isActive).slice(0, 3),
         activity: (Array.isArray(activity) ? activity : []).slice(0, 5),
       });
       setError("");
@@ -108,7 +115,7 @@ export default function DashboardScreen() {
       <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
         <View style={s.header}>
           <View>
-            <Text style={[s.brand, { color: p.primaryText }]}>BUDGETNEST</Text>
+            <BudgetNestBrand color={p.text} subtitleColor={p.textMuted} size={34} />
             <Text style={[s.greeting, { color: p.text }]}>Your overview</Text>
           </View>
           <Pressable onPress={() => router.push("/(tabs)/accounts")} style={[s.headerAction, { borderColor: p.border, backgroundColor: p.surface }]}
@@ -202,6 +209,35 @@ export default function DashboardScreen() {
           );
         }) : <EmptyState icon="chart-donut" title="No budgets yet" message="Create a spending limit to keep your expenses on track." actionLabel="Create a budget" onAction={() => router.push("/budgets")} palette={p} dark={dark} />}
 
+        <SectionHeader title="Savings Goals" actionLabel="See all" onAction={() => router.push("/goals")} />
+        {data.goals.length ? data.goals.map(item => (
+          <Pressable key={item.id} onPress={() => router.push("/goals")} style={[s.activityRow, { backgroundColor: p.surface, borderColor: p.border }]}>
+            <View style={[s.smallIcon, { backgroundColor: p.primarySoft }]}>
+              <MaterialCommunityIcons name="piggy-bank-outline" size={19} color={p.primaryText} />
+            </View>
+            <View style={s.itemMain}>
+              <Text style={[s.itemTitle, { color: p.text }]} numberOfLines={1}>{item.name}</Text>
+              <Text style={[s.itemSub, { color: p.textMuted }]} numberOfLines={1}>{money(item.currentAmountMinor, item.currencyCode)} saved of {money(item.targetAmountMinor, item.currencyCode)}</Text>
+              <ProgressBar progress={item.progress} color={p.primary} track={p.surfaceElevated} />
+            </View>
+            <Text style={[s.itemAmount, { color: p.text }]}>{Math.round(item.progress * 100)}%</Text>
+          </Pressable>
+        )) : <EmptyState icon="piggy-bank-outline" title="No active savings goals" message="Create a goal to track what you are saving toward." actionLabel="Create a goal" onAction={() => router.push("/goals")} palette={p} dark={dark} />}
+
+        <SectionHeader title="Upcoming Subscriptions" actionLabel="See all" onAction={() => router.push("/subscriptions")} />
+        {data.subscriptions.length ? data.subscriptions.map(item => (
+          <Pressable key={item.id} onPress={() => router.push("/subscriptions")} style={[s.activityRow, { backgroundColor: p.surface, borderColor: p.border }]}>
+            <View style={[s.smallIcon, { backgroundColor: p.surfaceElevated }]}>
+              <MaterialCommunityIcons name="calendar-sync-outline" size={19} color={p.primaryText} />
+            </View>
+            <View style={s.itemMain}>
+              <Text style={[s.itemTitle, { color: p.text }]} numberOfLines={1}>{item.name}</Text>
+              <Text style={[s.itemSub, { color: p.textMuted }]} numberOfLines={1}>{item.billingCycle} · next {item.nextBillingDate || "date not set"}</Text>
+            </View>
+            <Text style={[s.itemAmount, { color: p.text }]}>{money(item.amountMinor, item.currencyCode)}</Text>
+          </Pressable>
+        )) : <EmptyState icon="calendar-sync-outline" title="No active subscriptions" message="Track subscriptions and upcoming billing dates." actionLabel="Add a subscription" onAction={() => router.push("/subscriptions")} palette={p} dark={dark} />}
+
         <SectionHeader title="Recent Activity" actionLabel="See all" onAction={() => router.push("/(tabs)/transactions")} />
         {data.activity.length ? data.activity.map(item => {
           const icon = item.kind === "income" ? "arrow-down-circle-outline" : item.kind === "expense" ? "arrow-up-circle-outline" : item.kind === "transfer" ? "swap-horizontal" : item.kind === "savings" ? "piggy-bank-outline" : item.kind === "loan" ? "hand-coin-outline" : "calendar-check-outline";
@@ -209,7 +245,7 @@ export default function DashboardScreen() {
           const prefix = item.kind === "income" ? "+" : item.kind === "expense" ? "−" : "";
           return (
             <Pressable key={item.kind + "-" + item.id} onPress={() => router.push("/(tabs)/transactions")} style={[s.activityRow, { backgroundColor: p.surface, borderColor: p.border }]}>
-              <View style={[s.smallIcon, { backgroundColor: dark ? p.surfaceElevated : "#F1F3F7" }]}>
+              <View style={[s.smallIcon, { backgroundColor: p.surfaceElevated }]}>
                 <MaterialCommunityIcons name={icon} size={19} color={amountColor} />
               </View>
               <View style={s.itemMain}>

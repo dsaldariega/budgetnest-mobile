@@ -1,6 +1,6 @@
 # BudgetNest Mobile — System UI Audit
 
-Audit target: `dev` branch, commit `56d9bcd583faf359352edfd607b6df5e0bb0cfd5`
+Audit target: `dev` branch, current working changes based on `d324c9d74f49afad5c5f7f1f4041d73c0df34293`
 Scope: every Expo Router screen, shared UI primitive, navigation layout, and the existing UI-focused checks.
 
 ## Screen inventory
@@ -35,6 +35,8 @@ The overflow interaction itself is centralized: `CardOverflowMenu` delegates its
 - Main navigation remains Home, Accounts, Transactions, and More. Goals and Budgets remain root routes, not bottom tabs.
 - The shared spacing, radius, typography, control-size, and motion tokens are present.
 - Light/dark colors are supplied through the theme palette on the reviewed data screens.
+- The mobile light palette follows the web sage/earthy direction: Deep Forest `#355C4A`, Sage `#789B82`, Light Sage `#DCE8DC`, Soft Cream `#F8F6EF`, Warm Beige `#EDE5D8`, and Stone Gray `#D6D8D2`.
+- The same wallet mark and wordmark are used on the launcher icon, Android adaptive icon, splash, welcome screen, More screen, and dashboard.
 - Dashboard hero and cash-flow cards are intentionally more prominent than ordinary list cards.
 - Summary/metric cards, progress cards, transaction rows, and informational/privacy cards have different content purposes; they should share design tokens without being forced into identical layouts.
 - Empty states use the shared `EmptyState` component in most primary screens; a few screens have contextual custom empty states where extra controls or guidance are needed.
@@ -48,13 +50,18 @@ The overflow interaction itself is centralized: `CardOverflowMenu` delegates its
 - Transaction cards used hard-coded 14px padding and 16px radius instead of the shared card tokens; list spacing was also hard-coded. They now use the shared card geometry and spacing tokens.
 - Activity-log cards used a tighter radius, padding, and list gap than the standard card contract. They now use shared card geometry and card-gap tokens.
 - Test discovery previously only scanned the top level of `tests/`; it now recursively discovers supported test files, validates the test runner exists, and reports the files it is running.
+- The mobile theme and launcher branding were aligned with the web app's sage-green palette and shared wallet mark.
+- The dashboard now uses the shared brand component rather than a separate text-only logo.
+- Budgets now expose custom date ranges, with a required end date validated against the start date.
+- Loan setup now supports both flat-rate and reducing-balance calculations. Repayment entry accepts a total payment and previews the interest-first allocation, matching the web workflow.
+- Savings goals now retain active, paused, completed, and archived states separately, and support an initial saved balance without creating a synthetic transaction.
+- Daily recurring schedules are now supported through a dedicated frequency-unit column while preserving the legacy SQLite frequency field for older readers.
 
-## Remaining recommendations (not silently changed)
+## Remaining recommendations
 
-1. Keep one shared card-header contract as the next component-level refactor if further screens introduce new header variants. Current layouts have been normalized through shared tokens and matching dimensions without forcing semantically different cards into one component.
-2. The future unified transaction composer should replace separate contribution/payment entry points only after repository behavior, edit/delete semantics, linked history, and account-balance effects are tested. This UI pass deliberately does not alter accounting or SQLite schema.
-3. Verify real rendering on a narrow Android device, iPhone-sized viewport, landscape, and tablet. Source-level review cannot validate clipping, keyboard movement, native sheet presentation, or platform-specific menu positioning.
-4. Review screen-reader focus order and dynamic text scaling during device QA, particularly dense transaction filters and long account/category labels.
+1. Verify real rendering on a narrow Android device, iPhone-sized viewport, landscape, and tablet. Source-level review cannot validate clipping, keyboard movement, native sheet presentation, or platform-specific menu positioning.
+2. Review screen-reader focus order and dynamic text scaling during device QA, particularly dense transaction filters and long account/category labels.
+3. Complete a real web-export to mobile-restore and mobile-export to web-restore round trip with representative multi-currency accounts, goals, recurring schedules, and loan payment histories before treating cross-platform backup parity as fully signed off.
 
 ## Validation
 

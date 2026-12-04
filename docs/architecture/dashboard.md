@@ -9,13 +9,15 @@ It presents:
 - current-month income, expenses, and net cash flow grouped by currency
 - a prominent Log Expense action
 - an active budget preview
+- active savings-goal progress
+- the next active subscriptions and their billing dates
 - the five most recent financial history entries
 
 The dashboard uses the existing repositories and domain calculations. It is a read-only overview; financial records continue to be created and maintained in their dedicated screens.
 
 ## Icons and navigation
 
-The tab bar and dashboard sections use Material Community Icons through Expo's vector icon package. Icon color follows the active light/dark theme, with the existing BudgetNest red accent for active navigation and primary actions.
+The dashboard header uses the shared BudgetNest wallet mark and wordmark. The tab bar and dashboard sections use Material Community Icons through Expo's vector icon package. Icon color follows the active light/dark theme, with the BudgetNest sage-green palette for active navigation and primary actions.
 
 ## Data and currency safety
 

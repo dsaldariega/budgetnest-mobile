@@ -25,7 +25,21 @@ describe("database migration integrity", () => {
     assert.match(sql, /ALTER TABLE loans ADD COLUMN category TEXT NOT NULL DEFAULT 'personal_cash'/i);
     assert.match(sql, /car_auto/);
     assert.match(sql, /housing_mortgage/);
-    assert.equal(DATABASE_SCHEMA_VERSION, 15);
+    assert.equal(DATABASE_SCHEMA_VERSION, 17);
+  });
+
+  it("preserves active, paused, completed, and archived goal states", () => {
+    const sql = migrations.find(migration => migration.version === 16)?.sql ?? "";
+    assert.match(sql, /ADD COLUMN status TEXT NOT NULL DEFAULT 'active'/i);
+    assert.match(sql, /'active', 'paused', 'completed', 'archived'/i);
+    assert.match(sql, /UPDATE savings_goals SET status = 'archived' WHERE is_archived = 1/i);
+  });
+
+  it("adds a daily recurring frequency while retaining the legacy frequency column", () => {
+    const sql = migrations.find(migration => migration.version === 17)?.sql ?? "";
+    assert.match(sql, /ADD COLUMN frequency_unit TEXT NOT NULL DEFAULT 'weekly'/i);
+    assert.match(sql, /'daily', 'weekly', 'monthly', 'yearly'/i);
+    assert.match(sql, /UPDATE recurring_rules SET frequency_unit = frequency/i);
   });
 
   it("does not re-add the transaction tombstone column already created by migration 1", () => {

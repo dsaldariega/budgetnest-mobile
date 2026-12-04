@@ -5,6 +5,7 @@ import { migrateDatabase } from "../src/database/migrations";
 import { createAccountRepository } from "../src/database/repositories/account-repository";
 import { createLoanRepository } from "../src/database/repositories/loan-repository";
 import { createGoalRepository } from "../src/database/repositories/goal-repository";
+import { createCompleteMobileCanonicalSnapshot } from "../src/sync/complete-adapters";
 import { createRecurringRepository } from "../src/database/repositories/recurring-repository";
 import { createSubscriptionRepository } from "../src/database/repositories/subscription-repository";
 import { createTransactionRepository } from "../src/database/repositories/transaction-repository";
@@ -198,6 +199,36 @@ describe("financial workflow integration", () => {
     });
   });
 
+  it("records automatic reducing-balance repayments with web-compatible interest-first allocation", async () => {
+    await withDatabase(async db => {
+      const loans = createLoanRepository(db as never);
+      await loans.create({
+        id: "loan-reducing",
+        name: "Reducing balance loan",
+        principalMinor: 100_000,
+        monthlyInterestRateBps: 100,
+        interestType: "reducing_balance",
+        termMonths: 12,
+        startDate: "2026-01-01",
+        dueDate: "2027-01-01",
+        accountId: "cash",
+      });
+      await loans.recordPayment({
+        id: "payment-auto",
+        loanId: "loan-reducing",
+        amountMinor: 10_000,
+        allocationMethod: "automatic",
+        paymentDate: "2026-01-16",
+      });
+      const [payment] = await loans.listPayments("loan-reducing");
+      assert.equal(payment.amountMinor, 10_000);
+      assert.equal(payment.interestPaidMinor, 484);
+      assert.equal(payment.principalPaidMinor, 9_516);
+      const [loan] = await loans.list();
+      assert.equal(loan.remainingMinor, 90_484);
+    });
+  });
+
   it("advances subscription billing and reverses it when the latest payment is deleted", async () => {
     await withDatabase(async db => {
       const subscriptions = createSubscriptionRepository(db as never);
@@ -285,6 +316,47 @@ describe("financial workflow integration", () => {
     });
   });
 
+  it("preserves initial savings and goal statuses without fabricating contribution transactions", async () => {
+    await withDatabase(async db => {
+      const goals = createGoalRepository(db as never);
+      await goals.create({
+        id: "goal-status",
+        name: "Emergency fund",
+        targetAmountMinor: 100_000,
+        initialSavedAmountMinor: 20_000,
+        status: "paused",
+        accountId: "cash",
+      });
+      const [goal] = await goals.list();
+      assert.equal(goal.initialSavedAmountMinor, 20_000);
+      assert.equal(goal.currentAmountMinor, 20_000);
+      assert.equal(goal.status, "paused");
+      await assert.rejects(
+        goals.addContribution({
+          id: "goal-paused-contribution",
+          goalId: "goal-status",
+          amountMinor: 1_000,
+          contributedAt: "2026-01-10",
+        }),
+        /Only active goals/,
+      );
+      await goals.setStatus("goal-status", "active");
+      await goals.addContribution({
+        id: "goal-active-contribution",
+        goalId: "goal-status",
+        amountMinor: 1_000,
+        contributedAt: "2026-01-10",
+      });
+      const [updated] = await goals.list();
+      assert.equal(updated.currentAmountMinor, 21_000);
+      assert.equal(updated.status, "active");
+      const snapshot = await createCompleteMobileCanonicalSnapshot(db as never, "goal-status-test");
+      const [portableGoal] = snapshot.collections.savings_goals ?? [];
+      assert.equal(portableGoal.status, "active");
+      assert.equal(portableGoal.currentAmountMinor, 21_000);
+    });
+  });
+
   it("generates recurring entries once and skips duplicate occurrences", async () => {
     await withDatabase(async db => {
       const recurring = createRecurringRepository(db as never);
@@ -330,6 +402,30 @@ describe("financial workflow integration", () => {
         "recurring-1",
       );
       assert.equal(finalCount?.count, 3);
+    });
+  });
+
+  it("persists and generates daily recurring schedules with the new frequency unit", async () => {
+    await withDatabase(async db => {
+      const recurring = createRecurringRepository(db as never);
+      await recurring.save({
+        id: "daily-salary",
+        name: "Daily allowance",
+        type: "income",
+        amountMinor: 500,
+        accountId: "cash",
+        categoryId: "cat-income-salary",
+        frequency: "daily",
+        intervalCount: 1,
+        startDate: "2026-01-01",
+      });
+      const [rule] = await recurring.list();
+      assert.equal(rule.frequency, "daily");
+      const result = await recurring.generateDue("2026-01-03");
+      assert.equal(result.generatedCount, 3);
+      const [updated] = await recurring.list();
+      assert.equal(updated.frequency, "daily");
+      assert.equal(updated.nextOccurrenceDate, "2026-01-04");
     });
   });
 

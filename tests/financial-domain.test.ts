@@ -19,6 +19,8 @@ import {
 import {
   allocateLoanPayment,
   calculateLoanSummary,
+  calculateLoanPaymentState,
+  calculateLoanPaymentPreview,
 } from "../src/domain/loans";
 import {
   advanceRecurringDate,
@@ -169,6 +171,47 @@ describe("flat-rate loans", () => {
       }),
       /exceeds the remaining loan obligation/,
     );
+  });
+});
+
+
+describe("web-compatible loan payment calculations", () => {
+  const loan = {
+    principalMinor: 100_000,
+    monthlyRateBps: 100,
+    termMonths: 12,
+    interestType: "reducing_balance" as const,
+    startDate: "2026-01-01",
+  };
+
+  it("calculates fractional monthly interest against the outstanding principal", () => {
+    const state = calculateLoanPaymentState(loan, [{
+      principalPaidMinor: 0,
+      interestPaidMinor: 0,
+      paymentDate: "2026-01-01",
+      createdAt: "2026-01-01T00:00:00.000Z",
+    }]);
+    const preview = calculateLoanPaymentPreview(loan, state, {
+      amountMinor: 10_000,
+      paymentDate: "2026-01-16",
+    });
+    assert.equal(preview.accruedInterestDueMinor, 484);
+    assert.equal(preview.interestPaidMinor, 484);
+    assert.equal(preview.principalPaidMinor, 9_516);
+    assert.equal(preview.remainingPrincipalMinor, 90_484);
+  });
+
+  it("caps flat-rate accrual at the agreed term interest and allows early interest settlement", () => {
+    const flat = { ...loan, interestType: "flat_rate" as const };
+    const state = calculateLoanPaymentState(flat, []);
+    const preview = calculateLoanPaymentPreview(flat, state, {
+      amountMinor: 110_000,
+      paymentDate: "2026-01-01",
+    });
+    assert.equal(preview.maxPayableMinor, 112_000);
+    assert.equal(preview.principalPaidMinor, 100_000);
+    assert.equal(preview.interestPaidMinor, 10_000);
+    assert.equal(preview.remainingPrincipalMinor, 0);
   });
 });
 

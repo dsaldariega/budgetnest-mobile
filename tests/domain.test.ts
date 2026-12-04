@@ -138,6 +138,7 @@ test("recurring schedules advance by interval with month-end clamping", () => {
   assert.equal(advanceRecurringDate("2026-01-31", "monthly", 1), "2026-02-28");
   assert.equal(advanceRecurringDate("2026-01-31", "monthly", 2), "2026-03-31");
   assert.equal(advanceRecurringDate("2026-02-28", "yearly", 1), "2027-02-28");
+  assert.equal(advanceRecurringDate("2026-01-01", "daily", 3), "2026-01-04");
   assert.equal(advanceRecurringDate("2026-01-01", "weekly", 2), "2026-01-15");
   assert.equal(advanceRecurringDateFromAnchor("2026-01-31", "2026-02-28", "monthly"), "2026-03-31");
   assert.equal(advanceRecurringDateFromAnchor("2026-01-30", "2026-02-28", "monthly"), "2026-03-30");

@@ -137,3 +137,107 @@ export function allocateLoanPayment(input: {
     remainingPrincipalMinor: input.remainingPrincipalMinor - principalPaidMinor,
   };
 }
+
+export type LoanCalculationInput = LoanTerms & { startDate: string };
+export type LoanPaymentForCalculation = {
+  paymentDate: string;
+  principalPaidMinor: number;
+  interestPaidMinor: number;
+  createdAt: string;
+};
+export type LoanPaymentState = {
+  outstandingPrincipalMinor: number;
+  accruedInterestMinor: number;
+  flatInterestAccruedMinor: number;
+  totalInterestPaidMinor: number;
+  lastPaymentDate: string;
+};
+export type LoanPaymentPreview = {
+  accruedInterestDueMinor: number;
+  principalPaidMinor: number;
+  interestPaidMinor: number;
+  remainingPrincipalMinor: number;
+  maxPayableMinor: number;
+  futureInterestPaidMinor: number;
+};
+
+function monthsBetween(from: string, to: string): number {
+  if (compareDates(to, from) < 0) throw new Error("Payment dates must be in chronological order.");
+  const [year, month, day] = from.split("-").map(Number);
+  const target = new Date(to + "T00:00:00.000Z");
+  const atOffset = (offset: number) => {
+    const monthIndex = month - 1 + offset;
+    const y = year + Math.floor(monthIndex / 12);
+    const m = ((monthIndex % 12) + 12) % 12;
+    const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    return Date.UTC(y, m, Math.min(day, lastDay));
+  };
+  let whole = (target.getUTCFullYear() - year) * 12 + target.getUTCMonth() + 1 - month;
+  if (atOffset(whole) > target.getTime()) whole -= 1;
+  const start = atOffset(whole);
+  const next = atOffset(whole + 1);
+  return Math.max(0, whole + (target.getTime() - start) / (next - start));
+}
+
+export function calculateLoanPaymentState(
+  loan: LoanCalculationInput,
+  payments: readonly LoanPaymentForCalculation[],
+): LoanPaymentState {
+  validateTerms(loan);
+  compareDates(loan.startDate, loan.startDate);
+  let outstandingPrincipalMinor = loan.principalMinor;
+  let accruedInterestMinor = 0;
+  let flatInterestAccruedMinor = 0;
+  let totalInterestPaidMinor = 0;
+  let lastPaymentDate = loan.startDate;
+  const monthlyRate = loan.monthlyRateBps / 10_000;
+  const totalFlatInterestMinor = roundMinor(loan.principalMinor * monthlyRate * loan.termMonths);
+  for (const payment of [...payments].sort((a, b) => a.paymentDate.localeCompare(b.paymentDate) || a.createdAt.localeCompare(b.createdAt))) {
+    if (compareDates(payment.paymentDate, loan.startDate) < 0) throw new Error("A payment date cannot be before the loan start date.");
+    const elapsed = monthsBetween(lastPaymentDate, payment.paymentDate);
+    if (loan.interestType === "flat_rate") {
+      flatInterestAccruedMinor = roundMinor(Math.min(totalFlatInterestMinor, flatInterestAccruedMinor + loan.principalMinor * monthlyRate * elapsed));
+      accruedInterestMinor = roundMinor(Math.max(0, flatInterestAccruedMinor - totalInterestPaidMinor));
+    } else {
+      accruedInterestMinor = roundMinor(accruedInterestMinor + outstandingPrincipalMinor * monthlyRate * elapsed);
+    }
+    totalInterestPaidMinor = roundMinor(totalInterestPaidMinor + payment.interestPaidMinor);
+    accruedInterestMinor = roundMinor(Math.max(0, accruedInterestMinor - payment.interestPaidMinor));
+    outstandingPrincipalMinor = roundMinor(Math.max(0, outstandingPrincipalMinor - payment.principalPaidMinor));
+    lastPaymentDate = payment.paymentDate;
+  }
+  return { outstandingPrincipalMinor, accruedInterestMinor, flatInterestAccruedMinor, totalInterestPaidMinor, lastPaymentDate };
+}
+
+export function calculateLoanPaymentPreview(
+  loan: LoanCalculationInput,
+  state: LoanPaymentState,
+  payment: { amountMinor: number; paymentDate: string },
+): LoanPaymentPreview {
+  if (compareDates(payment.paymentDate, loan.startDate) < 0) throw new Error("Payment date cannot be before the loan start date.");
+  if (compareDates(payment.paymentDate, state.lastPaymentDate) < 0) throw new Error("Payment date cannot be earlier than the previous payment.");
+  if (!Number.isSafeInteger(payment.amountMinor) || payment.amountMinor < 0) throw new Error("Payment amount must be zero or greater.");
+  const elapsed = monthsBetween(state.lastPaymentDate, payment.paymentDate);
+  const monthlyRate = loan.monthlyRateBps / 10_000;
+  const isFlat = loan.interestType === "flat_rate";
+  const totalFlatInterestMinor = roundMinor(loan.principalMinor * monthlyRate * loan.termMonths);
+  const flatInterestAccruedMinor = isFlat
+    ? roundMinor(Math.min(totalFlatInterestMinor, state.flatInterestAccruedMinor + loan.principalMinor * monthlyRate * elapsed))
+    : state.flatInterestAccruedMinor;
+  const accruedInterestDueMinor = isFlat
+    ? roundMinor(Math.max(0, flatInterestAccruedMinor - state.totalInterestPaidMinor))
+    : roundMinor(state.accruedInterestMinor + state.outstandingPrincipalMinor * monthlyRate * elapsed);
+  const amount = payment.amountMinor;
+  const principalPaidMinor = roundMinor(Math.min(Math.max(0, amount - accruedInterestDueMinor), state.outstandingPrincipalMinor));
+  const futureFlatInterest = isFlat ? Math.max(0, totalFlatInterestMinor - state.totalInterestPaidMinor - accruedInterestDueMinor) : 0;
+  const futureInterestPaidMinor = roundMinor(Math.min(Math.max(0, amount - accruedInterestDueMinor - principalPaidMinor), futureFlatInterest));
+  const interestPaidMinor = roundMinor(Math.min(amount, accruedInterestDueMinor) + futureInterestPaidMinor);
+  const maxPayableMinor = isFlat
+    ? roundMinor(state.outstandingPrincipalMinor + Math.max(0, totalFlatInterestMinor - state.totalInterestPaidMinor))
+    : roundMinor(state.outstandingPrincipalMinor + accruedInterestDueMinor);
+  return {
+    accruedInterestDueMinor, principalPaidMinor, interestPaidMinor,
+    remainingPrincipalMinor: roundMinor(Math.max(0, state.outstandingPrincipalMinor - principalPaidMinor)),
+    maxPayableMinor, futureInterestPaidMinor,
+  };
+}

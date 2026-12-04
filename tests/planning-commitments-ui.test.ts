@@ -33,13 +33,15 @@ test("date-driven planning screens use local calendar dates instead of UTC slici
 });
 
 
-test("Phase 6 uses the stronger BudgetNest red palette and shared spacing contract", () => {
+test("Mobile theme matches the BudgetNest sage palette and shared spacing contract", () => {
   const colors = readFileSync("src/theme/colors.ts", "utf8");
   const tokens = readFileSync("src/theme/tokens.ts", "utf8");
-  assert.match(colors, /primary: "#D32F2F"/);
-  assert.match(colors, /primary: "#EF5350"/);
+  assert.match(colors, /primary: "#355C4A"/);
+  assert.match(colors, /primary: "#A8C6AE"/);
+  assert.match(colors, /background: "#F8F6EF"/);
+  assert.match(colors, /background: "#15221B"/);
   assert.match(colors, /light:[\s\S]*onPrimary: "#FFFFFF"/);
-  assert.match(colors, /dark:[\s\S]*onPrimary: "#1A1A1A"/);
+  assert.match(colors, /dark:[\s\S]*onPrimary: "#15221B"/);
   assert.match(tokens, /page: 20/);
   assert.match(tokens, /section: 16/);
   assert.match(tokens, /card: 16/);
@@ -53,4 +55,30 @@ test("Goals is a dedicated root screen reachable from More without becoming a bo
   assert.match(more, /label: "Goals"[^\n]*route: "\/goals"/);
   assert.match(goals, /Goals/);
   assert.match(goals, /Create a goal/);
+});
+
+test("mobile branding and launcher assets use the shared BudgetNest sage wallet mark", () => {
+  const brand = readFileSync("src/components/ui/budgetnest-brand.tsx", "utf8");
+  const config = JSON.parse(readFileSync("app.json", "utf8"));
+  assert.match(brand, /budgetnest-logo\.png/);
+  assert.match(brand, /accessibilityLabel="BudgetNest logo"/);
+  assert.equal(config.expo.icon, "./assets/budgetnest-logo.png");
+  assert.equal(config.expo.android.adaptiveIcon.backgroundColor, "#355C4A");
+  const splash = config.expo.plugins.find((plugin: unknown) => Array.isArray(plugin) && plugin[0] === "expo-splash-screen");
+  assert.equal(splash[1].backgroundColor, "#F8F6EF");
+});
+
+test("mobile custom budgets require a bounded date range", () => {
+  const budgets = readFileSync("app/budgets.tsx", "utf8");
+  assert.match(budgets, /"weekly","monthly","yearly","custom"/);
+  assert.match(budgets, /period === "custom" \? endDate : null/);
+  assert.match(budgets, /Choose an end date on or after the start date/);
+  const loans = readFileSync("app/loans.tsx", "utf8");
+  assert.match(loans, /Reducing balance/);
+  assert.match(loans, /Flat rate/);
+  assert.match(loans, /Estimated payment allocation/);
+  assert.match(loans, /amountMinor: toMinorUnits\(Number\(paymentAmount\)\)/);
+  const recurring = readFileSync("app/recurring.tsx", "utf8");
+  assert.match(recurring, /"daily","weekly","monthly","yearly"/);
+  assert.match(recurring, /f==="daily"\?"day"/);
 });

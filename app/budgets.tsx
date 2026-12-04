@@ -19,7 +19,7 @@ import { useToast } from "@/context/toast-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { CardOverflowMenu } from "@/components/ui/card-overflow-menu";
 
-type Period = "weekly" | "monthly" | "yearly";
+type Period = "weekly" | "monthly" | "yearly" | "custom";
 const makeId = () => "budget-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
 const today = todayLocalDate;
 const fmt = (n: number, c: string) => new Intl.NumberFormat("en-PH", { style: "currency", currency: c, maximumFractionDigits: 2 }).format(n / 100);
@@ -32,7 +32,7 @@ export default function BudgetsScreen() {
   const [editing, setEditing] = useState<BudgetListItem | null>(null);
   const [name, setName] = useState(""); const [period, setPeriod] = useState<Period>("monthly");
   const [accountId, setAccountId] = useState(""); const [categoryId, setCategoryId] = useState("");
-  const [amount, setAmount] = useState(""); const [startDate, setStartDate] = useState(today());
+  const [amount, setAmount] = useState(""); const [startDate, setStartDate] = useState(today()); const [endDate, setEndDate] = useState("");
   const [saving, setSaving] = useState(false); const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -47,17 +47,18 @@ export default function BudgetsScreen() {
   }, [db]);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
-  const reset = () => { setEditing(null); setName(""); setPeriod("monthly"); setAmount(""); setStartDate(today()); setAccountId(accounts[0]?.id ?? ""); setCategoryId(categories[0]?.id ?? ""); setError(""); };
-  const openEdit = (item: BudgetListItem) => { setEditing(item); setName(item.name); setPeriod(item.period as Period); setAmount((item.amountMinor / 100).toFixed(2)); setStartDate(item.startDate); setAccountId(item.accountId); setCategoryId(item.categoryId); setError(""); setOpen(true); };
+  const reset = () => { setEditing(null); setName(""); setPeriod("monthly"); setAmount(""); setStartDate(today()); setEndDate(""); setAccountId(accounts[0]?.id ?? ""); setCategoryId(categories[0]?.id ?? ""); setError(""); };
+  const openEdit = (item: BudgetListItem) => { setEditing(item); setName(item.name); setPeriod(item.period as Period); setAmount((item.amountMinor / 100).toFixed(2)); setStartDate(item.startDate); setEndDate(item.endDate ?? ""); setAccountId(item.accountId); setCategoryId(item.categoryId); setError(""); setOpen(true); };
 
   const save = async () => {
     setError("");
     const categoryName = categories.find(c => c.id === categoryId)?.name ?? "Spending"; const budgetName = name.trim() || (categoryName + " " + period + " budget");
     if (!/^\d+(\.\d{1,2})?$/.test(amount.trim()) || Number(amount) <= 0) { setError("Enter a positive budget amount."); return; }
     if (!accountId || !categoryId) { setError("Choose an account and category."); return; }
+    if (period === "custom" && (!endDate || compareDates(endDate, startDate) < 0)) { setError("Choose an end date on or after the start date."); return; }
     try {
       compareDates(startDate, startDate); setSaving(true);
-      const payload = { id: editing?.id ?? makeId(), name: budgetName, categoryId, accountId, period, startDate, endDate: null, amountMinor: toMinorUnits(Number(amount)) };
+      const payload = { id: editing?.id ?? makeId(), name: budgetName, categoryId, accountId, period, startDate, endDate: period === "custom" ? endDate : null, amountMinor: toMinorUnits(Number(amount)) };
       if (editing) await createBudgetRepository(db).update(payload); else await createBudgetRepository(db).create(payload);
       setOpen(false); reset(); await load();
       showToast(editing ? "Budget updated successfully." : "Budget added successfully.", "success");
@@ -76,7 +77,7 @@ export default function BudgetsScreen() {
       <View style={s.header}><ScreenBackButton backgroundColor={p.surface} borderColor={p.border} color={p.text}/><View style={{flex:1,minWidth:0}}><Text style={{color:p.primary,fontSize:11,fontWeight:"800",letterSpacing:1}}>PLAN YOUR SPENDING</Text><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.title,{color:p.text}]}>Budgets</Text></View>{items.length>0?<Pressable onPress={()=>{reset();setOpen(true)}} style={[s.add,{backgroundColor:p.primary}]}><Text style={[s.addText, { color: p.onPrimary }]}>+ Add</Text></Pressable>:null}</View>
       <Text style={[s.sub,{color:p.textMuted}]}>Set spending limits by category and period, then monitor actual spending against each limit.</Text>
       <ScrollView contentContainerStyle={{gap:spacing.cardGap,paddingBottom:30}}>
-        {items.length===0?<EmptyState icon="chart-donut" title="No budgets yet" message="Create a weekly, monthly, or yearly spending limit." actionLabel="Create a budget" onAction={()=>{reset();setOpen(true)}} palette={p} dark={dark} />:
+        {items.length===0?<EmptyState icon="chart-donut" title="No budgets yet" message="Create a weekly, monthly, yearly, or custom-period spending limit." actionLabel="Create a budget" onAction={()=>{reset();setOpen(true)}} palette={p} dark={dark} />:
         (items ?? []).map(item=><View key={item.id} style={[s.card,{backgroundColor:p.surface,borderColor:p.border}]}>
           <View style={s.cardHeader}>
             <View style={{flex:1,minWidth:0}}><Text style={[s.cardTitle,{color:p.text}]} numberOfLines={1}>{item.name}</Text><Text style={{color:p.textMuted,fontSize:11,marginTop:3}}>{item.categoryName} · {item.accountName} · {item.period}</Text></View>
@@ -86,7 +87,7 @@ export default function BudgetsScreen() {
             ]} />
           </View>
           <View style={s.moneyRow}><Text style={[s.spent,{color:p.text}]}>{fmt(item.spentMinor,item.currencyCode)}</Text><Text style={{color:p.textMuted,fontSize:12}}>of {fmt(item.amountMinor,item.currencyCode)}</Text></View>
-          <View style={[s.track,{backgroundColor:dark?"#332B2B":"#EEEFF2"}]}><View style={[s.fill,{width:Math.min(100,Math.round(item.progress*100))+"%",backgroundColor:item.remainingMinor<0?p.primary:p.income}]} /></View>
+          <View style={[s.track,{backgroundColor:p.surfaceElevated}]}><View style={[s.fill,{width:Math.min(100,Math.round(item.progress*100))+"%",backgroundColor:item.remainingMinor<0?p.primary:p.income}]} /></View>
           <View style={[s.moneyRow, s.progressFooter]}><Text style={{color:item.remainingMinor<0?p.primary:p.textMuted,fontSize:12}}>{item.remainingMinor<0?fmt(Math.abs(item.remainingMinor),item.currencyCode)+" over budget":fmt(item.remainingMinor,item.currencyCode)+" remaining"}</Text><Text style={{color:p.textMuted,fontSize:11}}>Starts {item.startDate}</Text></View>
         </View>)}
       </ScrollView>
@@ -98,8 +99,9 @@ export default function BudgetsScreen() {
         <Text style={[s.label,{color:p.text}]}>Budget name *</Text><TextInput value={name} onChangeText={setName} placeholder="e.g. Monthly groceries" placeholderTextColor={p.textMuted} style={[s.input,{color:p.text,backgroundColor:p.surface,borderColor:p.border}]}/>
         <SelectField label="Category" required value={categoryId} options={categoryOptions} onChange={setCategoryId} placeholder="Select spending category"/>
         <Text style={[s.label,{color:p.text}]}>Budget amount *</Text><TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={p.textMuted} style={[s.input,s.amount,{color:p.text,backgroundColor:p.surface,borderColor:p.border}]}/>
-        <Text style={[s.label,{color:p.text}]}>Budget period</Text><View style={s.chips}>{(["weekly","monthly","yearly"] as Period[]).map(v=><Pressable key={v} onPress={()=>setPeriod(v)} style={[s.chip,{backgroundColor:period===v?p.primary:p.surface,borderColor:period===v?p.primary:p.border}]}><Text style={{color:period===v?"#fff":p.text,fontWeight:"700"}}>{v[0].toUpperCase()+v.slice(1)}</Text></Pressable>)}</View>
+        <Text style={[s.label,{color:p.text}]}>Budget period</Text><View style={s.chips}>{(["weekly","monthly","yearly","custom"] as Period[]).map(v=><Pressable key={v} onPress={()=>setPeriod(v)} style={[s.chip,{backgroundColor:period===v?p.primary:p.surface,borderColor:period===v?p.primary:p.border}]}><Text style={{color:period===v?"#fff":p.text,fontWeight:"700"}}>{v[0].toUpperCase()+v.slice(1)}</Text></Pressable>)}</View>
         <DateField label="Start date" required value={startDate} onChange={setStartDate}/>
+        {period === "custom" ? <DateField label="End date" required value={endDate} onChange={setEndDate}/> : null}
         <SelectField label="Account" required value={accountId} options={accountOptions} onChange={setAccountId} placeholder="Select account"/>
         {error?<Text style={[s.error, { color: p.expense }]}>{error}</Text>:null}
         <Pressable disabled={saving} onPress={()=>void save()} style={[s.primary,{backgroundColor:p.primary,opacity:saving?0.6:1}]}><Text style={[s.primaryText, { color: p.onPrimary }]}>{saving?"Saving…":editing?"Save changes":"Save budget"}</Text></Pressable>

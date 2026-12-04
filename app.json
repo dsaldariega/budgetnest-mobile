@@ -18,7 +18,7 @@
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/budgetnest-icon-foreground.png",
-        "backgroundColor": "#E50914"
+        "backgroundColor": "#355C4A"
       }
     },
     "plugins": [
@@ -29,7 +29,7 @@
           "image": "./assets/budgetnest-logo.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#F4F5EC"
+          "backgroundColor": "#F8F6EF"
         }
       ],
       "react-native-nitro-google-signin"
