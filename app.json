@@ -7,7 +7,7 @@
     "orientation": "default",
     "scheme": "budgetnest",
     "userInterfaceStyle": "automatic",
-    "icon": "./assets/budgetnest-logo.png",
+    "icon": "./assets/expo-app-assets/icon.png",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.budgetnest.app",
@@ -17,7 +17,7 @@
       "package": "com.budgetnest.app",
       "versionCode": 1,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/budgetnest-icon-foreground.png",
+        "foregroundImage": "./assets/expo-app-assets/adaptive-icon.png",
         "backgroundColor": "#355C4A"
       }
     },
@@ -26,7 +26,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/budgetnest-logo.png",
+          "image": "./assets/expo-app-assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#F8F6EF"
