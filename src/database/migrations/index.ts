@@ -656,5 +656,447 @@ export const migrations: DatabaseMigration[] = [
         AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
       BEGIN
         INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
-        VALUES ('act-' ||
-Truncated: showed 40000 of 64506 bytes. Line 659 is the first line not shown in full. Read the rest with sandbox_exec, for example `sed -n '659,1058p' 'src/database/migrations/index.ts'` or `tail -c +40001 'src/database/migrations/index.ts' | head -c 40000`.
+        VALUES ('act-' || lower(hex(randomblob(16))), 'transaction', NEW.id, 'transaction.created',
+          'Added ' || NEW.type || ': ' || COALESCE(NULLIF(NEW.description, ''), 'Transaction'),
+          NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_transactions_updated
+      AFTER UPDATE ON transactions
+      WHEN (OLD.account_id IS NOT NEW.account_id OR OLD.category_id IS NOT NEW.category_id
+        OR OLD.type IS NOT NEW.type OR OLD.amount_minor IS NOT NEW.amount_minor
+        OR OLD.description IS NOT NEW.description OR OLD.notes IS NOT NEW.notes
+        OR OLD.occurred_at IS NOT NEW.occurred_at)
+        AND OLD.deleted_at IS NEW.deleted_at
+        AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'transaction', NEW.id, 'transaction.updated',
+          'Updated transaction: ' || COALESCE(NULLIF(NEW.description, ''), 'Transaction'),
+          NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_transactions_soft_deleted
+      AFTER UPDATE OF deleted_at ON transactions
+      WHEN OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'transaction', NEW.id, 'transaction.deleted',
+          'Deleted transaction: ' || COALESCE(NULLIF(NEW.description, ''), 'Transaction'),
+          NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_transactions_deleted
+      AFTER DELETE ON transactions
+      WHEN NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'transaction', OLD.id, 'transaction.deleted',
+          'Deleted transaction: ' || COALESCE(NULLIF(OLD.description, ''), 'Transaction'),
+          NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_budgets_created
+      AFTER INSERT ON budgets
+      WHEN NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'budget', NEW.id, 'budget.created',
+          'Created budget for ' || COALESCE((SELECT name FROM categories WHERE id = NEW.category_id), 'a category'),
+          NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_budgets_updated
+      AFTER UPDATE ON budgets
+      WHEN (OLD.category_id IS NOT NEW.category_id OR OLD.account_id IS NOT NEW.account_id
+        OR OLD.period IS NOT NEW.period OR OLD.start_date IS NOT NEW.start_date
+        OR OLD.end_date IS NOT NEW.end_date OR OLD.amount_minor IS NOT NEW.amount_minor
+        OR OLD.rollover_enabled IS NOT NEW.rollover_enabled)
+        AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'budget', NEW.id, 'budget.updated',
+          'Updated budget for ' || COALESCE((SELECT name FROM categories WHERE id = NEW.category_id), 'a category'),
+          NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_budgets_deleted
+      AFTER DELETE ON budgets
+      WHEN NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'budget', OLD.id, 'budget.deleted',
+          'Deleted budget for ' || COALESCE((SELECT name FROM categories WHERE id = OLD.category_id), 'a category'),
+          NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_goals_created
+      AFTER INSERT ON savings_goals
+      WHEN NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'goal', NEW.id, 'goal.created',
+          'Created savings goal: ' || NEW.name, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_goals_updated
+      AFTER UPDATE ON savings_goals
+      WHEN (OLD.name IS NOT NEW.name OR OLD.target_amount_minor IS NOT NEW.target_amount_minor
+        OR OLD.target_date IS NOT NEW.target_date OR OLD.account_id IS NOT NEW.account_id
+        OR OLD.icon IS NOT NEW.icon OR OLD.color IS NOT NEW.color)
+        AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'goal', NEW.id, 'goal.updated',
+          'Updated savings goal: ' || NEW.name, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_goals_status_updated
+      AFTER UPDATE OF is_archived ON savings_goals
+      WHEN OLD.is_archived IS NOT NEW.is_archived
+        AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'goal', NEW.id, 'goal.status_updated',
+          'Changed savings goal status: ' || NEW.name, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_goals_deleted
+      AFTER DELETE ON savings_goals
+      WHEN NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'goal', OLD.id, 'goal.deleted',
+          'Deleted savings goal: ' || OLD.name, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_goal_contributions_created
+      AFTER INSERT ON goal_contributions
+      WHEN NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'goal', NEW.goal_id, 'goal.contribution_recorded',
+          'Recorded a savings contribution', NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_loans_created
+      AFTER INSERT ON loans
+      WHEN NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'loan', NEW.id, 'loan.created',
+          'Created loan: ' || NEW.name, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_loans_updated
+      AFTER UPDATE ON loans
+      WHEN (OLD.name IS NOT NEW.name OR OLD.principal_minor IS NOT NEW.principal_minor
+        OR OLD.monthly_interest_rate_bps IS NOT NEW.monthly_interest_rate_bps
+        OR OLD.interest_type IS NOT NEW.interest_type OR OLD.term_months IS NOT NEW.term_months
+        OR OLD.start_date IS NOT NEW.start_date OR OLD.due_date IS NOT NEW.due_date
+        OR OLD.account_id IS NOT NEW.account_id OR OLD.notes IS NOT NEW.notes)
+        AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'loan', NEW.id, 'loan.updated',
+          'Updated loan: ' || NEW.name, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_loans_status_updated
+      AFTER UPDATE OF status ON loans
+      WHEN OLD.status IS NOT NEW.status
+        AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'loan', NEW.id, 'loan.status_updated',
+          'Changed loan status: ' || NEW.name, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_loans_deleted
+      AFTER DELETE ON loans
+      WHEN NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'loan', OLD.id, 'loan.deleted',
+          'Deleted loan: ' || OLD.name, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_loan_payments_created
+      AFTER INSERT ON loan_payments
+      WHEN NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'loan', NEW.loan_id, 'loan.payment_recorded',
+          'Recorded a loan payment', NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_loan_payments_deleted
+      AFTER DELETE ON loan_payments
+      WHEN NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'loan', OLD.loan_id, 'loan.payment_deleted',
+          'Deleted a loan payment', NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_subscriptions_created
+      AFTER INSERT ON subscriptions
+      WHEN NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'subscription', NEW.id, 'subscription.created',
+          'Created subscription: ' || NEW.name, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_subscriptions_updated
+      AFTER UPDATE ON subscriptions
+      WHEN (OLD.name IS NOT NEW.name OR OLD.amount_minor IS NOT NEW.amount_minor
+        OR OLD.billing_cycle IS NOT NEW.billing_cycle OR OLD.next_billing_date IS NOT NEW.next_billing_date
+        OR OLD.account_id IS NOT NEW.account_id OR OLD.category_id IS NOT NEW.category_id)
+        AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'subscription', NEW.id, 'subscription.updated',
+          'Updated subscription: ' || NEW.name, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_subscriptions_status_updated
+      AFTER UPDATE OF is_active ON subscriptions
+      WHEN OLD.is_active IS NOT NEW.is_active
+        AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'subscription', NEW.id, 'subscription.status_updated',
+          'Changed subscription status: ' || NEW.name, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_subscriptions_deleted
+      AFTER DELETE ON subscriptions
+      WHEN NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'subscription', OLD.id, 'subscription.deleted',
+          'Deleted subscription: ' || OLD.name, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_subscription_payments_created
+      AFTER INSERT ON subscription_payments
+      WHEN NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'subscription', NEW.subscription_id, 'subscription.payment_recorded',
+          'Recorded a subscription payment', NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_subscription_payments_deleted
+      AFTER DELETE ON subscription_payments
+      WHEN NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'subscription', OLD.subscription_id, 'subscription.payment_deleted',
+          'Deleted a subscription payment', NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_recurring_created
+      AFTER INSERT ON recurring_rules
+      WHEN NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'recurring', NEW.id, 'recurring.created',
+          'Created recurring schedule: ' || NEW.name, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_recurring_updated
+      AFTER UPDATE ON recurring_rules
+      WHEN (OLD.name IS NOT NEW.name OR OLD.type IS NOT NEW.type OR OLD.amount_minor IS NOT NEW.amount_minor
+        OR OLD.account_id IS NOT NEW.account_id OR OLD.category_id IS NOT NEW.category_id
+        OR OLD.frequency IS NOT NEW.frequency OR OLD.interval_count IS NOT NEW.interval_count
+        OR OLD.start_date IS NOT NEW.start_date OR OLD.next_occurrence_date IS NOT NEW.next_occurrence_date
+        OR OLD.end_date IS NOT NEW.end_date)
+        AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'recurring', NEW.id, 'recurring.updated',
+          'Updated recurring schedule: ' || NEW.name, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_recurring_status_updated
+      AFTER UPDATE OF is_active ON recurring_rules
+      WHEN OLD.is_active IS NOT NEW.is_active
+        AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'recurring', NEW.id, 'recurring.status_updated',
+          'Changed recurring schedule status: ' || NEW.name, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS activity_recurring_deleted
+      AFTER DELETE ON recurring_rules
+      WHEN NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'recurring', OLD.id, 'recurring.deleted',
+          'Deleted recurring schedule: ' || OLD.name, NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+    
+    `,
+  },
+
+  {
+    version: 9,
+    description: "Avoid duplicate activity entries for paired transfer transactions",
+    sql: `
+      DROP TRIGGER IF EXISTS activity_transactions_updated;
+      DROP TRIGGER IF EXISTS activity_transactions_soft_deleted;
+      DROP TRIGGER IF EXISTS activity_transactions_deleted;
+
+      CREATE TRIGGER activity_transactions_updated
+      AFTER UPDATE ON transactions
+      WHEN (OLD.account_id IS NOT NEW.account_id OR OLD.category_id IS NOT NEW.category_id
+        OR OLD.type IS NOT NEW.type OR OLD.amount_minor IS NOT NEW.amount_minor
+        OR OLD.description IS NOT NEW.description OR OLD.notes IS NOT NEW.notes
+        OR OLD.occurred_at IS NOT NEW.occurred_at)
+        AND OLD.deleted_at IS NEW.deleted_at
+        AND (NEW.type <> 'transfer' OR NEW.transfer_direction = 'out')
+        AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'transaction', NEW.id, 'transaction.updated',
+          'Updated transaction: ' || COALESCE(NULLIF(NEW.description, ''), 'Transaction'),
+          NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER activity_transactions_soft_deleted
+      AFTER UPDATE OF deleted_at ON transactions
+      WHEN OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL
+        AND (NEW.type <> 'transfer' OR NEW.transfer_direction = 'out')
+        AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'transaction', NEW.id, 'transaction.deleted',
+          'Deleted transaction: ' || COALESCE(NULLIF(NEW.description, ''), 'Transaction'),
+          NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+
+      CREATE TRIGGER activity_transactions_deleted
+      AFTER DELETE ON transactions
+      WHEN (OLD.type <> 'transfer' OR OLD.transfer_direction = 'out')
+        AND NOT EXISTS (SELECT 1 FROM app_settings WHERE key = 'backup_restore_in_progress' AND value = '1')
+      BEGIN
+        INSERT INTO activity_logs (id, entity_type, entity_id, action, summary, metadata_json, created_at)
+        VALUES ('act-' || lower(hex(randomblob(16))), 'transaction', OLD.id, 'transaction.deleted',
+          'Deleted transaction: ' || COALESCE(NULLIF(OLD.description, ''), 'Transaction'),
+          NULL, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+      END;
+    `,
+  },
+
+  {
+    version: 10,
+    description: "Optimize active transaction and activity history ordering",
+    sql: `
+      CREATE INDEX IF NOT EXISTS idx_transactions_active_occurred_at
+        ON transactions(occurred_at DESC, created_at DESC)
+        WHERE deleted_at IS NULL;
+      CREATE INDEX IF NOT EXISTS idx_activity_logs_created_at_id
+        ON activity_logs(created_at DESC, id DESC);
+      CREATE INDEX IF NOT EXISTS idx_goal_contributions_date
+        ON goal_contributions(contributed_at DESC);
+    `,
+  },
+
+  {
+    version: 11,
+    description: "Add a neutral subscription category for quick setup defaults",
+    sql: `
+      INSERT OR IGNORE INTO categories (id, name, type, icon, is_system, source_name, created_at, updated_at)
+      VALUES ('cat-sub-general', 'General', 'expense', 'tag-outline', 1, 'subscription', '2026-11-28T00:00:00.000Z', '2026-11-28T00:00:00.000Z');
+    `,
+  },
+  {
+    version: 12,
+    description: "Classify loans by cash-flow behavior",
+    sql: `
+      ALTER TABLE loans ADD COLUMN category TEXT NOT NULL DEFAULT 'personal_cash'
+        CHECK (category IN ('personal_cash', 'car_auto', 'housing_mortgage', 'other'));
+    `,
+  },
+
+  {
+    version: 13,
+    description: "Add replicated tombstones and canonical timestamps to sync collections",
+    sql: `
+      ALTER TABLE accounts ADD COLUMN deleted_at TEXT;
+      ALTER TABLE categories ADD COLUMN deleted_at TEXT;
+      ALTER TABLE recurring_rules ADD COLUMN deleted_at TEXT;
+      -- transactions.deleted_at was introduced in migration 1 and retained by migration 2.
+      ALTER TABLE budgets ADD COLUMN deleted_at TEXT;
+      ALTER TABLE savings_goals ADD COLUMN deleted_at TEXT;
+      ALTER TABLE goal_contributions ADD COLUMN deleted_at TEXT;
+      ALTER TABLE goal_contributions ADD COLUMN updated_at TEXT NOT NULL DEFAULT '2026-12-02T00:00:00.000Z';
+      ALTER TABLE subscriptions ADD COLUMN deleted_at TEXT;
+      ALTER TABLE subscription_payments ADD COLUMN deleted_at TEXT;
+      ALTER TABLE loans ADD COLUMN deleted_at TEXT;
+      ALTER TABLE loan_payments ADD COLUMN deleted_at TEXT;
+      ALTER TABLE activity_logs ADD COLUMN deleted_at TEXT;
+      ALTER TABLE activity_logs ADD COLUMN updated_at TEXT NOT NULL DEFAULT '2026-12-02T00:00:00.000Z';
+      ALTER TABLE app_settings ADD COLUMN deleted_at TEXT;
+      ALTER TABLE app_settings ADD COLUMN created_at TEXT NOT NULL DEFAULT '2026-12-02T00:00:00.000Z';
+    `,
+  },
+  {
+    version: 14,
+    description: "Add update timestamps to payment history for portable backups",
+    sql: `
+      ALTER TABLE loan_payments ADD COLUMN updated_at TEXT NOT NULL DEFAULT '2026-12-02T00:00:00.000Z';
+      ALTER TABLE subscription_payments ADD COLUMN updated_at TEXT NOT NULL DEFAULT '2026-12-02T00:00:00.000Z';
+    `,
+  },
+  {
+    version: 15,
+    description: "Preserve loan payment allocation method in portable backups",
+    sql: `
+      ALTER TABLE loan_payments ADD COLUMN allocation_method TEXT NOT NULL DEFAULT 'automatic'
+        CHECK (allocation_method IN ('automatic', 'manual'));
+    `,
+  },
+
+  {
+    version: 16,
+    description: "Preserve savings goal lifecycle status",
+    sql: `
+      ALTER TABLE savings_goals ADD COLUMN status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'paused', 'completed', 'archived'));
+      UPDATE savings_goals SET status = 'archived' WHERE is_archived = 1;
+    `,
+  },
+  {
+    version: 17,
+    description: "Support daily recurring schedules while retaining legacy frequency compatibility",
+    sql: `
+      ALTER TABLE recurring_rules ADD COLUMN frequency_unit TEXT NOT NULL DEFAULT 'weekly'
+        CHECK (frequency_unit IN ('daily', 'weekly', 'monthly', 'yearly'));
+      UPDATE recurring_rules SET frequency_unit = frequency;
+    `,
+  },
+];
+
+export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {
+  await db.execAsync("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;");
+  const result = await db.getFirstAsync<{ user_version: number }>("PRAGMA user_version");
+  let currentVersion = result?.user_version ?? 0;
+  for (const migration of migrations) {
+    if (migration.version <= currentVersion) continue;
+    await db.execAsync("BEGIN IMMEDIATE");
+    try {
+      await db.execAsync(migration.sql);
+      await db.execAsync(`PRAGMA user_version = ${migration.version}`);
+      await db.execAsync("COMMIT");
+      currentVersion = migration.version;
+    } catch (error) {
+      await db.execAsync("ROLLBACK");
+      throw error;
+    }
+  }
+}
