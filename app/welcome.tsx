@@ -1,6 +1,7 @@
 import { useRef, useState, type ComponentRef } from "react";
 import {
   useWindowDimensions,
+  Image,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Pressable,
@@ -12,8 +13,9 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { BudgetNestBrand } from "@/components/ui/budgetnest-brand";
 import { useAppTheme } from "@/theme/use-app-theme";
+
+const welcomeBrandMark = require("../assets/expo-app-assets/splash-icon.png");
 
 const slides = [
   {
@@ -69,7 +71,6 @@ export default function WelcomeScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
       <View style={styles.topBar}>
-        <BudgetNestBrand color={palette.text} subtitleColor={palette.textMuted} size={30} />
         <Pressable
           onPress={continueToApp}
           hitSlop={12}
@@ -93,7 +94,16 @@ export default function WelcomeScreen() {
           <View key={slide.eyebrow} style={[styles.slide, { width }]}>
             <View style={[styles.illustration, { backgroundColor: palette.primarySoft }]}>
               <View style={[styles.illustrationInner, { backgroundColor: palette.primary }]}>
-                <MaterialCommunityIcons name={slide.icon} size={58} color={palette.onPrimary} />
+                {index === 0 ? (
+                  <Image
+                    source={welcomeBrandMark}
+                    resizeMode="contain"
+                    accessibilityLabel="BudgetNest logo"
+                    style={styles.welcomeLogo}
+                  />
+                ) : (
+                  <MaterialCommunityIcons name={slide.icon} size={58} color={palette.onPrimary} />
+                )}
               </View>
             </View>
 
@@ -179,6 +189,7 @@ const styles = StyleSheet.create({
   slide: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 30, paddingTop: 12, paddingBottom: 18 },
   illustration: { width: 168, height: 168, borderRadius: 48, alignItems: "center", justifyContent: "center", marginBottom: 26 },
   illustrationInner: { width: 118, height: 118, borderRadius: 36, alignItems: "center", justifyContent: "center" },
+  welcomeLogo: { width: 82, height: 82 },
   eyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 1.2, textTransform: "uppercase", textAlign: "center" },
   heading: { fontSize: 28, lineHeight: 35, fontWeight: "900", letterSpacing: -0.8, textAlign: "center", marginTop: 9, maxWidth: 340 },
   description: { fontSize: 14, lineHeight: 22, textAlign: "center", marginTop: 12, maxWidth: 340 },
@@ -189,7 +200,7 @@ const styles = StyleSheet.create({
   pagination: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 7, marginBottom: 4 },
   dot: { height: 7, borderRadius: 5 },
   navigation: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  backButton: { minHeight: 54, minWidth: 100, borderWidth: 1, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  backButton: { flex: 1, minHeight: 54, borderWidth: 1, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   backButtonText: { fontSize: 15, fontWeight: "800" },
   primaryButton: { minHeight: 54, borderRadius: 16, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 9, paddingHorizontal: 16 },
   nextButton: { flex: 1 },
