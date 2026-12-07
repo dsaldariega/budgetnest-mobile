@@ -141,14 +141,19 @@ export function TransactionDataTools({ onImported }: { onImported?: () => void }
     setNotice("");
     setBusy(true);
     try {
+      // Android document providers don't consistently label CSV files as text/csv.
+      // Allow the user to browse files, then validate the selected filename here.
       const selection = await DocumentPicker.getDocumentAsync({
-        type: "text/csv",
+        type: "*/*",
         copyToCacheDirectory: true,
         multiple: false,
       });
       if (selection.canceled || !selection.assets[0]) return;
 
       const asset = selection.assets[0];
+      if (!asset.name.toLowerCase().endsWith(".csv")) {
+        throw new Error("Please select a CSV file (.csv).");
+      }
       if (asset.size !== undefined && asset.size > 5 * 1024 * 1024) {
         throw new Error("Please choose a CSV file smaller than 5 MB.");
       }
