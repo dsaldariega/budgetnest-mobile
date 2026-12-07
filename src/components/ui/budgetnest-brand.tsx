@@ -1,6 +1,6 @@
 import { Image, StyleSheet, Text, View } from "react-native";
 
-const brandMark = require("../../../assets/expo-app-assets/icon.png");
+const brandMark = require("../../../assets/expo-app-assets/splash-icon.png");
 
 type BudgetNestBrandProps = {
   color?: string;
