@@ -15,7 +15,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useAppTheme } from "@/theme/use-app-theme";
 
-const welcomeBrandMark = require("../assets/expo-app-assets/splash-icon.png");
+const welcomeBrandMark = require("../assets/expo-app-assets/icon.png");
 
 const slides = [
   {
