@@ -1,6 +1,6 @@
 import { Redirect } from "expo-router";
 
 export default function EntryRoute() {
-  // Google Drive is optional storage authorization, never an app sign-in gate.
-  return <Redirect href="/(tabs)" />;
+  // Match the web welcome flow: show onboarding at the start of each fresh app session.
+  return <Redirect href="/welcome" />;
 }
